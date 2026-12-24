@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>مسجل الكاميرا الخارجي</title>
-<meta name="description" content="مسجل كاميرا ومايك خارجي مستقل يعمل في المتصفح: تسجيل طويل يكتب مباشرة في ملف على الجهاز، مع بوابة صوت وملقّن ومكتبة محلية.">
+<title>مسجل الكاميرا المتكامل — استوديو التسجيل</title>
+<meta name="description" content="استوديو تسجيل مستقل يعمل في المتصفح: كاميرا ومايك خارجيان، مشاهد ومصادر ومازج صوت، وتسجيل طويل يُكتب مباشرة في ملف على جهازك مع بوابة صوت وإنذار صمت.">
 <style>
 :root{
   --title:#EDF5F9; --menu:#1D1F26; --preview-bg:#13141A; --panel:#272A33;
@@ -52,7 +52,7 @@ label.row input{width:18px;height:18px;accent-color:var(--sel);flex:none}
 
 main{flex:1;min-height:0;display:grid;gap:4px;padding:4px;direction:ltr;
   grid-template-columns:218px minmax(0,1fr);
-  grid-template-rows:minmax(0,1fr) 254px}
+  grid-template-rows:minmax(0,1fr) 320px}
 .leftcol,.center,.bottomrow .panel{direction:rtl}
 .leftcol{grid-row:1/3;display:flex;flex-direction:column;gap:4px;min-height:0}
 .center{display:flex;flex-direction:column;min-height:0;min-width:0}
@@ -79,7 +79,7 @@ main{flex:1;min-height:0;display:grid;gap:4px;padding:4px;direction:ltr;
 
 .preview{flex:1;min-height:0;background:var(--preview-bg);position:relative;
   display:flex;align-items:center;justify-content:center;overflow:auto}
-.stage{position:relative;flex:none;transition:opacity .3s}
+.stage{position:relative;flex:none;margin:auto;transition:opacity .3s}
 .stage canvas{display:block;background:#000;box-shadow:0 0 0 1px #000,0 6px 30px rgba(0,0,0,.55)}
 .overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .recbadge{position:absolute;top:10px;inset-inline-start:10px;background:rgba(0,0,0,.62);
@@ -143,13 +143,25 @@ main{flex:1;min-height:0;display:grid;gap:4px;padding:4px;direction:ltr;
 .field{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .field label{flex:0 0 96px}
 .field select,.field input{flex:1;min-width:0}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.controls button{min-height:38px;font-size:13.5px}
-#btnRecord{grid-column:1/3;min-height:46px;font-size:15px;font-weight:700}
+.controls{display:flex;flex-direction:column;gap:5px}
+.controls .row2{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.controls .row2 button{padding:4px 2px;font-size:12px;min-height:32px;white-space:nowrap}
+.controls .rowv{display:flex;gap:5px}
+.controls .rowv button:first-child{flex:1;min-width:0}
+.controls button.on{background:var(--sel)}
+.listitem.staged{outline:2px solid var(--yellow);outline-offset:-2px}
+.preflight{margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
+.preflight h3{font-size:11px;color:var(--dim);margin-bottom:5px}
+.preflight li{list-style:none;font-size:11.5px;line-height:1.9;color:var(--yellow)}
+.preflight li.ok{color:var(--dim)}
+.preflight li.ok::before{content:"✓ ";color:var(--green);font-weight:700}
+.preflight li.bad::before{content:"⚠ ";font-weight:700}
+.controls button{min-height:33px;font-size:13.5px}
+#btnRecord{min-height:38px;font-size:14px;font-weight:700;width:100%}
 #btnRecord .rdot{width:13px;height:13px;border-radius:50%;background:var(--red);flex:none}
 #btnRecord.recording{background:var(--red-dark);border-color:var(--red)}
 #btnRecord.recording .rdot{border-radius:2px;animation:pulse 1.2s infinite}
-.destline{grid-column:1/3;font-size:12px;color:var(--dim);text-align:center}
+.destline{font-size:11.5px;color:var(--faint);text-align:center;line-height:1.7}
 
 .statusbar{flex:none;background:var(--menu);border-top:1px solid var(--border);
   display:flex;align-items:center;gap:18px;padding:5px 12px;font-size:12.5px;flex-wrap:wrap;
@@ -239,9 +251,9 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
 <body>
 <div class="titlebar">
   <span class="dot" aria-hidden="true"></span>
-  <span class="t">مسجل الكاميرا الخارجي — <span id="titleScene">مشهد يوتيوب</span></span>
+  <span class="t">استوديو التسجيل — مسجل الكاميرا المتكامل</span>
   <span class="sp"></span>
-  <span class="num" id="titleClock"></span>
+  <span id="titleStatus" style="font-variant-numeric:tabular-nums">الكاميرا متوقفة · 1920×1080 · 30 FPS</span>
   <button id="btnHelpTop" title="مساعدة ومفاتيح الاختصار" aria-label="مساعدة">؟</button>
   <button id="btnFullscreen" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button>
 </div>
@@ -262,7 +274,7 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
     </section>
     <section class="panel" id="sourcesPanel" aria-label="المصادر">
       <h2>المصادر</h2>
-      <div class="pbody" id="sourceList"></div>
+      <div class="pbody"><div id="sourceList"></div><div class="preflight"><h3>فحص قبل التسجيل</h3><ul id="preflightList"></ul></div></div>
       <div class="pfoot">
         <button id="srcAdd" title="إضافة مصدر" aria-label="إضافة مصدر">+</button>
         <button id="srcDel" title="إخفاء المصدر" aria-label="إخفاء المصدر">🗑</button>
@@ -284,12 +296,12 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
           <div class="alarm" id="alarm" role="alert"></div>
           <div class="countdown" id="countdown"><b id="countdownNum">3</b></div>
         </div>
-        <div class="nosignal" id="nosignal">
+        <div class="nosignal on" id="nosignal">
           <div class="box">
-            <h3 id="nosignalTitle">الكاميرا غير مشغّلة</h3>
-            <p id="nosignalMsg">اضغط تشغيل واسمح للمتصفح بالوصول إلى الكاميرا والمايك الخارجي. التسجيل والحفظ يبقيان على جهازك.</p>
-            <button class="primary" id="btnStartDevices" style="min-height:46px;padding:8px 22px">تشغيل الكاميرا والمايك</button>
-            <p class="small">إذا لم تظهر الكاميرا: أغلق أي برنامج يستخدمها، وتأكد من إذن الكاميرا في المتصفح وغطاء العدسة.</p>
+            <h3 id="nosignalTitle">الكاميرا متوقفة</h3>
+            <p id="nosignalMsg">كاميرا خارجية أو ويب كام + مايك خارجي، بمقاسات تيك توك ويوتيوب حتى 4K، وتسجيل طويل ٤٠ دقيقة إلى ساعتين يُكتب مباشرة في ملف على جهازك، مع إنذار فوري إذا انقطع الصوت.</p>
+            <button class="danger" id="btnStartDevices" style="min-height:46px;padding:8px 22px;font-size:14px">تشغيل الكاميرا والمايك</button>
+            <p class="small" id="nosignalSub">سيطلب المتصفح إذن الكاميرا والميكروفون مرة واحدة.</p>
           </div>
         </div>
       </div>
@@ -299,13 +311,13 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
       <button id="srcFiltersBar">المرشّحات</button>
       <span class="dim" aria-hidden="true">|</span>
       <button id="zoomOut" aria-label="تصغير المعاينة">−</button>
-      <span class="num" id="zoomPct">100%</span>
+      <span class="num" id="zoomPct">—</span>
       <button id="zoomIn" aria-label="تكبير المعاينة">+</button>
       <button id="zoomFit">القياس لحد النافذة</button>
       <span class="info">
-        <span>الإخراج <span class="num" id="infoOut">1920×1080</span></span>
+        <span class="num" id="infoOut">1920×1080</span>
+        <span class="num" id="infoFmt">30 FPS · MP4 · 12 Mbps</span>
         <span>الكاميرا <span class="num" id="infoCam">—</span></span>
-        <span>الحجم التقريبي <span class="num" id="infoSize">—</span>/ساعة</span>
       </span>
     </div>
   </div>
@@ -334,7 +346,7 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
             <button id="btnMute" title="كتم المايك" aria-label="كتم المايك">🔊</button>
             <input type="range" id="gainSlider" min="0" max="200" value="100" aria-label="مستوى صوت المايك">
             <button id="btnMonitor" title="مراقبة الصوت بالسماعة" aria-label="مراقبة الصوت بالسماعة">🎧</button>
-            <span class="dbread num" id="dbRead">−∞ dB</span>
+            <span class="dbread num" id="dbRead" title="كسب المايك">0 dB</span>
           </div>
           <div class="voicestate" id="voiceState"><i></i><span>بانتظار تشغيل المايك…</span></div>
         </div>
@@ -351,13 +363,13 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
       <div class="pbody">
         <div class="field"><label for="transType">النوع</label>
           <select id="transType">
+            <option value="slide" selected>تمرير</option>
             <option value="fade">تلاشي</option>
             <option value="cut">قطع</option>
-            <option value="slide">تمرير</option>
           </select>
         </div>
         <div class="field"><label for="transMs">المدة</label>
-          <input type="number" id="transMs" value="300" min="0" max="3000" step="50">
+          <input type="number" id="transMs" value="50" min="0" max="3000" step="10">
           <span class="dim">ms</span>
         </div>
         <div class="field"><label for="countdownSel">عدّ تنازلي</label>
@@ -370,12 +382,14 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
         </div>
         <div class="field"><label for="safeSel">مناطق الأمان</label>
           <select id="safeSel">
-            <option value="off">إيقاف</option>
+            <option value="thirds" selected>شبكة الأثلاث</option>
             <option value="tiktok">تيك توك</option>
             <option value="youtube">يوتيوب</option>
-            <option value="thirds">شبكة الأثلاث</option>
+            <option value="off">إيقاف</option>
           </select>
         </div>
+        <button id="btnTransition" class="primary" style="width:100%;display:none" disabled>انتقال</button>
+        <p class="dim small" id="transHint" style="margin-top:6px">يُطبَّق التأثير عند تبديل المشهد من قائمة المشاهد.</p>
       </div>
       <div class="pfoot">
         <button id="transAdd" title="انتقال جديد (مشهد)" aria-label="مشهد جديد">+</button>
@@ -388,13 +402,21 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
       <h2>التحكم</h2>
       <div class="pbody">
         <div class="controls">
+          <button id="btnStream">بدء البث</button>
           <button id="btnRecord"><span class="rdot"></span><span id="btnRecordTxt">بدء التسجيل</span></button>
-          <button id="btnPause" disabled>إيقاف مؤقت</button>
-          <button id="btnSnapshot">التقاط صورة</button>
-          <button id="btnPrompter">الملقّن</button>
-          <button id="btnLibrary">مكتبة التسجيلات</button>
+          <div class="rowv">
+            <button id="btnVirtual">تشغيل الكاميرا الافتراضية</button>
+            <button id="btnVideoSettings" aria-label="إعدادات الكاميرا الافتراضية والفيديو" title="إعدادات الفيديو" style="flex:none;width:42px">⚙</button>
+          </div>
+          <button id="btnStudio" aria-pressed="false">طور الاستوديو</button>
           <button id="btnSettings">إعدادات</button>
-          <div class="destline" id="destLine">الحفظ: ملف مباشر على الجهاز أثناء التسجيل</div>
+          <div class="row2">
+            <button id="btnPause" disabled>إيقاف مؤقت</button>
+            <button id="btnSnapshot" title="التقاط صورة">صورة</button>
+            <button id="btnPrompter">الملقّن</button>
+            <button id="btnLibrary" title="مكتبة التسجيلات">المكتبة</button>
+          </div>
+          <div class="destline" id="destLine">شغّل الكاميرا من المعاينة، وتأكد أن مؤشر Mic/Aux يتحرك مع صوتك قبل أي تسجيل طويل.</div>
         </div>
       </div>
     </section>
@@ -406,7 +428,9 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
   <span class="st" id="stRec"><i></i>التسجيل <span class="num" id="stRecTime">00:00:00</span></span>
   <span class="st">المكتوب <span class="num" id="stBytes">0 MB</span></span>
   <span class="st" id="stMic"><i></i><span id="stMicTxt">المايك: —</span></span>
+  <span class="st" id="stStorage"></span>
   <span class="sp"></span>
+  <span class="st num" dir="ltr">R record · P pause</span>
   <span class="st">CPU (تقديري) <span class="num" id="stCpu">—</span></span>
   <span class="st"><span class="num" id="stFps">—</span> FPS</span>
 </footer>
@@ -436,32 +460,30 @@ function stamp(){const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()
 const ASPECTS={'16:9':16/9,'9:16':9/16,'1:1':1,'4:5':4/5};
 const S={
   stream:null,camId:'',micId:'',cams:[],mics:[],
-  aspect:'16:9',res:1080,fps:30,mirror:false,
+  aspect:'16:9',res:1080,fps:30,mirror:true,studio:false,stagedScene:null,
   filters:{b:100,c:100,s:100},
   gain:1,muted:false,monitor:false,
   proc:{echo:false,noise:false,agc:false},
   countdown:3,silenceSec:8,gateDb:-45,
   dest:'file',format:'auto',bitrateMbps:0,prefix:'تسجيل',
-  zoom:1,fit:true,safe:'off',
+  zoom:1,fit:true,safe:'thirds',
   scenes:[
-    {id:'sc1',name:'مشهد يوتيوب',aspect:'16:9'},
-    {id:'sc2',name:'مشهد تيك توك',aspect:'9:16'},
-    {id:'sc3',name:'مشهد مربع',aspect:'1:1'},
-    {id:'sc4',name:'مشهد 4:5',aspect:'4:5'}
+    {id:'scene-main',name:'مشهد',aspect:'16:9'},
+    {id:'scene-youtube',name:'يوتيوب طويل',aspect:'16:9'},
+    {id:'scene-tiktok',name:'تيك توك',aspect:'9:16'}
   ],
-  activeScene:'sc1',
+  activeScene:'scene-main',
   sources:[
     {id:'camera',name:'جهاز التقاط الفيديو',sub:'الكاميرا'},
     {id:'mic',name:'Mic/Aux',sub:'المايك الخارجي'},
-    {id:'prompter',name:'الملقّن',sub:'نص على المعاينة فقط'},
-    {id:'safe',name:'مناطق الأمان',sub:'دليل على المعاينة فقط'}
+    {id:'prompter',name:'نص (الملقّن)',sub:'نص على المعاينة فقط'}
   ],
   sourceSel:'camera',
-  visible:{camera:true,mic:true,prompter:false,safe:false},
+  visible:{camera:true,mic:true,prompter:false,safe:true},
   locked:{camera:false,mic:false,prompter:false,safe:false},
-  transition:{type:'fade',ms:300},
-  prompter:{playing:false,speed:42,size:34,text:'',offset:0,last:0},
-  level:{db:-60,peak:-60,peakAt:0,lastVoice:0,above:false},
+  transition:{type:'slide',ms:50},
+  prompter:{playing:false,speed:40,size:30,text:'',offset:0,last:0},
+  level:{db:-60,peak:-60,peakAt:0,lastVoice:-1000000,above:false},
   rec:{on:false,paused:false,starting:false,recorder:null,bytes:0,startedAt:0,pausedMs:0,pauseAt:0,
        mode:'',fileName:'',writable:null,queue:Promise.resolve(),sessionId:'',seq:0,mime:'',alarmOn:false,alarmLogged:false},
   log:[],audioCtx:null,analyser:null,gainNode:null,recDest:null,monitorGain:null,
@@ -484,23 +506,55 @@ function canvasDims(){
 }
 function autoBitrateMbps(){
   if(S.bitrateMbps>0)return S.bitrateMbps;
-  const base=S.res<=720?5:S.res<=1080?10:S.res<=1440?18:40;
-  const f=S.fps<=24?.85:S.fps<=30?1:S.fps<=60?1.6:2.2;
-  return Math.min(60,Math.round(base*f*10)/10);
+  const base=S.res>=2160?40:S.res>=1440?20:S.res>=1080?12:6;
+  return S.fps>30?Math.round(base*1.6):base;
 }
 function updateInfo(){
   const d=canvasDims();
-  $('infoOut').textContent=d.w+'×'+d.h+' @'+S.fps;
-  $('infoCam').textContent=S.actualCam?(S.actualCam.w+'×'+S.actualCam.h+' @'+Math.round(S.actualCam.fps||0)):'—';
-  $('infoSize').textContent='≈'+(autoBitrateMbps()*3600/8/1024).toFixed(1)+' GB';
-  $('destLine').textContent=S.dest==='file'
-    ?(window.showSaveFilePicker?'الحفظ: ملف مباشر على الجهاز أثناء التسجيل':'الحفظ: مكتبة المتصفح ثم تنزيل (هذا المتصفح لا يدعم الكتابة المباشرة)')
-    :'الحفظ: مكتبة المتصفح المحلية ثم تنزيل';
+  $('infoOut').textContent=d.w+'×'+d.h;
+  $('infoFmt').textContent=S.fps+' FPS · '+(pickMime().indexOf('mp4')>=0?'MP4':'WebM')+' · '+autoBitrateMbps()+' Mbps';
+  $('infoCam').textContent=S.actualCam&&S.actualCam.w?(S.actualCam.w+'×'+S.actualCam.h+' @'+Math.round(S.actualCam.fps||0)):'—';
+  const live=!!(S.stream&&S.stream.getVideoTracks()[0]&&S.stream.getVideoTracks()[0].readyState==='live');
+  $('titleStatus').textContent=(S.rec.on?'يسجّل الآن':live?'الكاميرا تعمل':'الكاميرا متوقفة')
+    +' · \u2066'+d.w+'×'+d.h+' · '+S.fps+' FPS\u2069';
+  $('destLine').textContent=S.rec.on
+    ?'يُكتب التسجيل لحظة بلحظة '+(S.rec.mode==='file'?'في الملف الذي اخترته على جهازك':'على هذا الجهاز')+' — لا حدّ للمدة. أبقِ هذه الصفحة ظاهرة والشاحن موصولًا.'
+    :live?'اختصارات: R للتسجيل/الإيقاف، P للإيقاف المؤقت. الحفظ: '+(S.dest==='file'&&window.showSaveFilePicker?'ملف مباشر على الجهاز':'مكتبة المتصفح ثم تنزيل')+'.'
+    :'شغّل الكاميرا من المعاينة، وتأكد أن مؤشر Mic/Aux يتحرك مع صوتك قبل أي تسجيل طويل.';
+  renderPreflight();
+}
+let lastPreflight='';
+function renderPreflight(){
+  const ul=$('preflightList');if(!ul)return;
+  const d=canvasDims();
+  const camOk=!!(S.stream&&S.stream.getVideoTracks()[0]&&S.stream.getVideoTracks()[0].readyState==='live');
+  const micLive=!!(S.stream&&S.stream.getAudioTracks()[0]&&S.stream.getAudioTracks()[0].readyState==='live');
+  const micRecent=micLive&&performance.now()-S.level.lastVoice<8000;
+  const rows=[
+    [camOk,camOk?'الكاميرا تعمل'+(camLabel()&&camLabel()!=='كاميرا متصلة'?' — '+camLabel():''):'الكاميرا متوقفة'],
+    [micRecent&&!S.muted,S.muted?'المايك مكتوم من المازج':micRecent?'صوت المايك يصل'+(micLabel()&&micLabel()!=='مايك متصل'?' — '+micLabel():''):'لم يُسمع صوت من المايك — تكلّم للاختبار'],
+    [true,'الإخراج '+d.w+'×'+d.h+' · '+S.fps+' إطارًا · '+(pickMime().indexOf('mp4')>=0?'MP4':'WebM')+' · '+autoBitrateMbps()+' Mbps'],
+    [S.dest==='file'&&!!window.showSaveFilePicker,
+     S.dest==='file'&&window.showSaveFilePicker?'الحفظ مباشرة في ملف على الجهاز'
+     :window.showSaveFilePicker?'الحفظ داخل المتصفح — فعّل الحفظ في ملف للتسجيل الطويل'
+     :'هذا المتصفح يحفظ داخل المتصفح فقط — Chrome أو Edge للحفظ في ملف']
+  ];
+  const html=rows.map(r=>'<li class="'+(r[0]?'ok':'bad')+'">'+esc(r[1])+'</li>').join('');
+  if(html!==lastPreflight){lastPreflight=html;ul.innerHTML=html}
+}
+async function updateStorageInfo(){
+  try{
+    if(navigator.storage&&navigator.storage.estimate){
+      const e=await navigator.storage.estimate();
+      if(e&&e.quota)$('stStorage').textContent='مساحة التخزين المتاحة داخل المتصفح: '+fmtBytes(Math.max(0,e.quota-(e.usage||0)));
+    }
+  }catch(_){}
 }
 
 
 /* ===== المعاينة والرسم (إطار واحد ثابت، بلا وميض) ===== */
 const canvas=$('canvas'),ctx=canvas.getContext('2d'),video=$('camVideo');
+function applyMirrorPreview(){canvas.style.transform=S.mirror?'scaleX(-1)':''}
 function resizeCanvas(){
   const d=canvasDims();
   if(canvas.width!==d.w||canvas.height!==d.h){canvas.width=d.w;canvas.height=d.h}
@@ -515,7 +569,6 @@ function drawFrame(){
     const sw0=video.videoWidth,sh0=video.videoHeight,dr=W/H,sr=sw0/sh0;
     let sw,sh,sx,sy;
     if(sr>dr){sh=sh0;sw=sh0*dr;sx=(sw0-sw)/2;sy=0}else{sw=sw0;sh=sw0/dr;sx=0;sy=(sh0-sh)/2}
-    if(S.mirror){ctx.translate(W,0);ctx.scale(-1,1)}
     ctx.drawImage(video,sx,sy,sw,sh,0,0,W,H);
   }else{
     ctx.filter='none';ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
@@ -552,7 +605,7 @@ function fitStage(){
   canvas.style.height=Math.round(h)+'px';
   stage.style.width=Math.round(w)+'px';
   stage.style.height=Math.round(h)+'px';
-  $('zoomPct').textContent=S.fit?'100%':Math.round(S.zoom*100)+'%';
+  $('zoomPct').textContent=Math.round(w/d.w*100)+'%';
 }
 new ResizeObserver(()=>fitStage()).observe($('previewBox'));
 $('zoomFit').onclick=()=>{S.fit=true;S.zoom=1;fitStage()};
@@ -607,22 +660,25 @@ function renderScenes(){
   const list=$('sceneList');list.innerHTML='';
   S.scenes.forEach(sc=>{
     const d=document.createElement('div');
-    d.className='listitem'+(sc.id===S.activeScene?' sel':'');
-    d.innerHTML='<span class="nm">'+esc(sc.name)+'<span class="sub">مقاس '+esc(sc.aspect)+'</span></span>';
-    d.onclick=()=>applyScene(sc.id);
+    d.className='listitem'+(sc.id===S.activeScene?' sel':'')+(S.studio&&sc.id===S.stagedScene&&sc.id!==S.activeScene?' staged':'');
+    d.innerHTML='<span class="nm">'+esc(sc.name)+'</span>';
+    d.onclick=()=>{
+      if(S.studio&&sc.id!==S.activeScene){S.stagedScene=sc.id;renderScenes();syncStudioUi();
+        toast('المشهد المجهّز: '+sc.name+' — اضغط «انتقال» لنقله إلى البرنامج');return}
+      applyScene(sc.id);
+    };
     d.ondblclick=()=>renameScene(sc.id);
     list.appendChild(d);
   });
-  const cur=S.scenes.find(s=>s.id===S.activeScene);
-  $('titleScene').textContent=cur?cur.name:'مشهد';
 }
 function applyScene(id){
   const sc=S.scenes.find(s=>s.id===id);if(!sc)return;
   if(S.rec.on&&sc.aspect!==S.aspect){toast('لا يمكن تغيير المقاس أثناء التسجيل');return}
   const stage=$('stage');
   const doApply=()=>{
-    S.activeScene=id;S.aspect=sc.aspect;
-    if(sc.aspect==='9:16'&&S.safe==='off'){S.safe='tiktok';$('safeSel').value='tiktok'}
+    S.activeScene=id;S.stagedScene=id;S.aspect=sc.aspect;syncStudioUi();
+    if(sc.aspect==='9:16'&&S.safe!=='tiktok'){S.safe='tiktok';S.visible.safe=true;$('safeSel').value='tiktok'}
+    if(sc.aspect==='16:9'&&S.safe==='tiktok'){S.safe='thirds';$('safeSel').value='thirds'}
     renderScenes();resizeCanvas();renderSafezone();
     logEvent('scene -> '+sc.name+' ('+sc.aspect+')');
   };
@@ -657,13 +713,17 @@ function renderSources(){
     list.appendChild(d);
   });
 }
+function syncMixerHidden(){
+  const n=['camera','mic'].filter(id=>!S.visible[id]).length;
+  $('mixerHidden').textContent='مخفي '+n;
+}
 function toggleSourceVisible(id){
   if(S.locked[id]){toast('المصدر مقفل. افتح القفل أولًا.');return}
   S.visible[id]=!S.visible[id];
   if(id==='mic'){S.muted=!S.visible.mic;applyGain();syncMuteBtn()}
   if(id==='safe'&&S.visible.safe&&S.safe==='off'){S.safe='thirds';$('safeSel').value='thirds'}
   if(id==='safe'&&!S.visible.safe){/* keep type */}
-  renderSources();renderSafezone();renderPrompter();drawFrame();
+  renderSources();renderSafezone();renderPrompter();drawFrame();syncMixerHidden();
 }
 function camLabel(){
   const c=S.cams.find(x=>x.deviceId===S.camId);
@@ -745,7 +805,11 @@ async function startDevices(reason){
 function showNoSignal(title,msg){
   $('nosignalTitle').textContent=title;
   $('nosignalMsg').textContent=msg;
+  $('nosignalSub').textContent=title==='الكاميرا متوقفة'
+    ?'سيطلب المتصفح إذن الكاميرا والميكروفون مرة واحدة.'
+    :'إذا لم تظهر الكاميرا: أغلق أي برنامج يستخدمها، وتأكد من إذن الكاميرا في المتصفح وغطاء العدسة.';
   $('nosignal').classList.add('on');
+  updateInfo();
 }
 function watchTracks(vt,at){
   if(vt){
@@ -823,7 +887,6 @@ function meterTick(){
   const pct=clamp((db+60)/60*100,0,100);
   $('meterCover').style.width=(100-pct)+'%';
   $('meterPeak').style.left=clamp((S.level.peak+60)/60*100,0,100)+'%';
-  $('dbRead').textContent=(db<=-59.5?'−∞':db.toFixed(1))+' dB';
   const vs=$('voiceState');
   if(!S.stream){vs.className='voicestate';vs.querySelector('span').textContent='بانتظار تشغيل المايك…'}
   else if(S.muted){vs.className='voicestate bad';vs.querySelector('span').textContent='المايك مكتوم — لن يُسجَّل صوت'}
@@ -850,7 +913,10 @@ $('btnMute').onclick=()=>{
   S.muted=!S.muted;S.visible.mic=!S.muted;applyGain();syncMuteBtn();renderSources();
   if(S.muted&&S.rec.on)raiseAlarm('كتمتَ المايك أثناء التسجيل!');
 };
-$('gainSlider').oninput=e=>{S.gain=e.target.value/100;applyGain()};
+function syncGainRead(){
+  const gdb=20*Math.log10(S.gain);$('dbRead').textContent=S.gain<=0?'−∞ dB':(Math.abs(gdb)<0.05?'0':gdb.toFixed(1).replace('-','−'))+' dB';
+}
+$('gainSlider').oninput=e=>{S.gain=e.target.value/100;applyGain();syncGainRead()};
 $('btnMonitor').onclick=()=>{
   S.monitor=!S.monitor;applyGain();
   $('btnMonitor').classList.toggle('sel',S.monitor);
@@ -958,7 +1024,8 @@ async function voiceGate(){
   if(performance.now()-S.level.lastVoice<5000)return {ok:true};
   return new Promise(resolve=>{
     let done=false;
-    const finish=v=>{if(done)return;done=true;clearInterval(iv);closeModal();resolve(v)};
+    const finish=v=>{if(done)return;done=true;clearInterval(iv);S._gateCancel=null;closeModal();resolve(v)};
+    S._gateCancel=()=>finish({ok:false,reason:'cancel'});
     openModal('اختبار الصوت قبل التسجيل',
       '<p><b>تكلّم الآن</b> بصوتك الطبيعي. لن يبدأ التسجيل حتى يصل صوتك فعلًا من المايك المختار:</p>'
       +'<div class="note">المايك المختار: <b>'+esc(micLabel())+'</b><br>'
@@ -1034,7 +1101,12 @@ async function startRecording(){
         startedAt:Date.now(),dims:d.w+'×'+d.h});
       if(S.dest==='file')toast('هذا المتصفح لا يدعم الكتابة المباشرة في ملف؛ سيُحفظ في مكتبة المتصفح أثناء التسجيل ثم تنزّله.',5600);
     }
-    if(!(await runCountdown()))return;
+    if(!(await runCountdown())){
+      if(S.rec.writable){try{await S.rec.writable.abort()}catch(_){}S.rec.writable=null}
+      if(S.rec.sessionId){try{await idbDel('sessions',S.rec.sessionId)}catch(_){}S.rec.sessionId=''}
+      toast('أُلغي بدء التسجيل');
+      return;
+    }
     const canvasStream=canvas.captureStream(S.fps);
     const tracks=[canvasStream.getVideoTracks()[0]];
     if(S.recDest)tracks.push(S.recDest.stream.getAudioTracks()[0]);
@@ -1151,8 +1223,7 @@ function syncRecUi(){
   if(!on){$('stRecTime').textContent='00:00:00';$('stBytes').textContent='0 MB'}
 }
 setInterval(()=>{
-  const now=new Date();
-  $('titleClock').textContent=pad2(now.getHours())+':'+pad2(now.getMinutes())+':'+pad2(now.getSeconds());
+  renderPreflight();
   if(!S.rec.on)return;
   const t=fmtTime(recElapsed());
   $('stRecTime').textContent=t;
@@ -1205,7 +1276,10 @@ function openModal(title,bodyHtml,buttons){
   });
   $('modalWrap').classList.add('on');
 }
-function closeModal(){$('modalWrap').classList.remove('on')}
+function closeModal(){
+  $('modalWrap').classList.remove('on');
+  if(S._gateCancel){const c=S._gateCancel;S._gateCancel=null;c()}
+}
 $('modalClose').onclick=closeModal;
 $('modalWrap').addEventListener('click',e=>{if(e.target===$('modalWrap'))closeModal()});
 
@@ -1233,8 +1307,11 @@ document.addEventListener('keydown',e=>{
     if(S.rec.starting&&$('countdown').classList.contains('on'))S.rec.starting=false;}
   const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if(typing)return;
-  if(e.altKey&&e.code==='KeyR'){e.preventDefault();S.rec.on?stopRecording():startRecording()}
-  else if(e.altKey&&e.code==='KeyP'){e.preventDefault();togglePause()}
+  if($('modalWrap').classList.contains('on'))return;
+  if((e.altKey&&e.code==='KeyR')||(!e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.code==='KeyR'||e.key==='ق'))){
+    e.preventDefault();S.rec.on?stopRecording():startRecording()}
+  else if((e.altKey&&e.code==='KeyP')||(!e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.code==='KeyP'||e.key==='ح'))){
+    e.preventDefault();togglePause()}
   else if(e.altKey&&e.code==='KeyS'){e.preventDefault();snapshot()}
   else if(e.altKey&&e.code==='KeyT'){e.preventDefault();togglePrompter()}
 });
@@ -1259,7 +1336,7 @@ function videoSettingsHtml(idp){
     +'</select></label>'
     +'<label>الكاميرا<select id="'+idp+'Cam">'+deviceOptions(S.cams,S.camId,'كاميرا')+'</select></label>'
     +'</div>'
-    +'<label class="row"><input type="checkbox" id="'+idp+'Mirror"'+(S.mirror?' checked':'')+'> عكس الصورة أفقيًا (مرآة)</label>'
+    +'<label class="row"><input type="checkbox" id="'+idp+'Mirror"'+(S.mirror?' checked':'')+'> عكس المعاينة أفقيًا (مرآة) — لا يدخل في التسجيل</label>'
     +'<div class="note">الإخراج الحالي: <b class="num" id="'+idp+'Out"></b> · الحجم التقريبي: <b class="num" id="'+idp+'Size"></b> في الساعة.'
     +'<br>الفعلي من الكاميرا يظهر أسفل المعاينة؛ إذا كانت الكاميرا أضعف من المطلوب سيُعرض ما أعطته فعلًا.</div>';
 }
@@ -1289,7 +1366,7 @@ function bindVideoSettings(idp){
     S.fps=+e.target.value;restart();
   };
   $(idp+'Cam').onchange=e=>{S.camId=e.target.value;if(S.stream)startDevices('camera switch')};
-  $(idp+'Mirror').onchange=e=>{S.mirror=e.target.checked;drawFrame()};
+  $(idp+'Mirror').onchange=e=>{S.mirror=e.target.checked;applyMirrorPreview()};
 }
 function micSettingsHtml(idp){
   return '<label>المايك<select id="'+idp+'Mic">'+deviceOptions(S.mics,S.micId,'مايك')+'</select></label>'
@@ -1406,7 +1483,7 @@ function openSourceProps(id){
 }
 
 function openSettings(tab){
-  tab=tab||'output';
+  tab=tab||'general';
   const tabs=[['general','عام'],['output','الإخراج'],['audio','الصوت'],['video','الفيديو'],
               ['prompter','الملقّن'],['keys','مفاتيح الاختصار'],['about','حول']];
   openModal('إعدادات',
@@ -1458,13 +1535,13 @@ function openSettings(tab){
     page.innerHTML=prompterHtml('sp');bindPrompter('sp');
   }else if(tab==='keys'){
     page.innerHTML='<table class="keys">'
-      +'<tr><td><kbd>Alt+R</kbd></td><td>بدء / إيقاف التسجيل</td></tr>'
-      +'<tr><td><kbd>Alt+P</kbd></td><td>إيقاف مؤقت / استئناف</td></tr>'
+      +'<tr><td><kbd>R</kbd> أو <kbd>ق</kbd></td><td>بدء التسجيل / إيقافه وحفظه</td></tr>'
+      +'<tr><td><kbd>P</kbd> أو <kbd>ح</kbd></td><td>إيقاف مؤقت / استئناف أثناء التسجيل</td></tr>'
       +'<tr><td><kbd>Alt+S</kbd></td><td>التقاط صورة</td></tr>'
       +'<tr><td><kbd>Alt+T</kbd></td><td>إظهار / إخفاء الملقّن</td></tr>'
       +'<tr><td><kbd>Esc</kbd></td><td>إغلاق نافذة أو إلغاء العدّ التنازلي</td></tr></table>';
   }else{
-    page.innerHTML='<div class="note"><b>مسجل الكاميرا الخارجي</b><br>'
+    page.innerHTML='<div class="note"><b>مسجل الكاميرا المتكامل</b><br>'
       +'يعمل بالكامل داخل متصفحك: الكاميرا والمايك والتسجيل والحفظ على جهازك، دون حساب أو خادم. '
       +'يمكن رفع ملفه الواحد على أي استضافة ثابتة مثل GitHub Pages وسيعمل من رابطه مباشرة.</div>'
       +'<div class="note warn"><b>للتسجيلات الطويلة (40 دقيقة – ساعتين):</b> استخدم Chrome أو Edge، '
@@ -1522,11 +1599,11 @@ function openHelp(){
     +'<div class="note warn"><b>إذا انقطع الصوت أثناء التسجيل</b> سيظهر إنذار أحمر فوق المعاينة بعد ثوانٍ من الصمت، '
     +'وسيُسجَّل الحدث في «ملفات السجل». لا تنتظر نهاية الحلقة لاكتشاف المشكلة.</div>'
     +'<table class="keys">'
-    +'<tr><td><kbd>Alt+R</kbd></td><td>بدء / إيقاف التسجيل</td></tr>'
-    +'<tr><td><kbd>Alt+P</kbd></td><td>إيقاف مؤقت / استئناف</td></tr>'
+    +'<tr><td><kbd>R</kbd> أو <kbd>ق</kbd></td><td>بدء التسجيل / إيقافه وحفظه</td></tr>'
+    +'<tr><td><kbd>P</kbd> أو <kbd>ح</kbd></td><td>إيقاف مؤقت / استئناف أثناء التسجيل</td></tr>'
     +'<tr><td><kbd>Alt+S</kbd></td><td>التقاط صورة</td></tr>'
     +'<tr><td><kbd>Alt+T</kbd></td><td>الملقّن</td></tr></table>',
-    [{label:'إعدادات',fn:()=>openSettings('output')},{label:'إغلاق',primary:true,fn:closeModal}]);
+    [{label:'إعدادات',fn:()=>openSettings('general')},{label:'إغلاق',primary:true,fn:closeModal}]);
 }
 function renameScene(id){
   const sc=S.scenes.find(s=>s.id===id);if(!sc)return;
@@ -1549,6 +1626,7 @@ function addScene(){
       }},{label:'إلغاء',fn:closeModal}]);
 }
 function deleteScene(){
+  if(S.rec.on){toast('لا يمكن حذف مشهد أثناء التسجيل');return}
   if(S.scenes.length<=1){toast('لا يمكن حذف المشهد الأخير');return}
   const i=S.scenes.findIndex(s=>s.id===S.activeScene);
   const name=S.scenes[i].name;
@@ -1564,13 +1642,13 @@ const MENUS=[
     {label:'عرض التسجيلات',fn:openLibrary},
     {label:'التقاط صورة',fn:snapshot},
     '-',
-    {label:'الإعدادات',fn:()=>openSettings('output')},
+    {label:'الإعدادات',fn:()=>openSettings('general')},
     {label:'إيقاف الكاميرا والمايك',fn:stopDevices}
   ]],
   ['تعديل',[
     {label:'خصائص المصدر المحدد',fn:()=>openSourceProps(S.sourceSel)},
     {label:'المرشّحات',fn:openFilters},
-    {label:'عكس الصورة (مرآة)',fn:()=>{S.mirror=!S.mirror;drawFrame();toast(S.mirror?'العكس يعمل':'العكس متوقف')}},
+    {label:'عكس المعاينة (مرآة)',fn:()=>{S.mirror=!S.mirror;applyMirrorPreview();toast(S.mirror?'عكس المعاينة يعمل — التسجيل نفسه غير معكوس':'عكس المعاينة متوقف')}},
     {label:'إعادة تعيين المرشحات',fn:()=>{S.filters={b:100,c:100,s:100};drawFrame();toast('أُعيد تعيين المرشحات')}}
   ]],
   ['عرض',[
@@ -1636,7 +1714,7 @@ function stopDevices(){
   if(S.rec.on){toast('أوقف التسجيل أولًا');return}
   if(S.stream){S.stream.getTracks().forEach(t=>t.stop());S.stream=null}
   video.srcObject=null;S.actualCam=null;
-  showNoSignal('الكاميرا متوقفة','اضغط تشغيل لاستخدام الكاميرا والمايك من جديد.');
+  showNoSignal('الكاميرا متوقفة','كاميرا خارجية أو ويب كام + مايك خارجي، بمقاسات تيك توك ويوتيوب حتى 4K، وتسجيل طويل ٤٠ دقيقة إلى ساعتين يُكتب مباشرة في ملف على جهازك، مع إنذار فوري إذا انقطع الصوت.');
   updateDeviceLabels();updateInfo();drawFrame();
   logEvent('devices stopped by user');
 }
@@ -1655,12 +1733,51 @@ function stopDevices(){
   });
 })();
 
+function syncStudioUi(){
+  $('btnStudio').classList.toggle('on',S.studio);
+  $('btnStudio').setAttribute('aria-pressed',S.studio?'true':'false');
+  const b=$('btnTransition');
+  b.style.display=S.studio?'':'none';
+  b.disabled=!S.studio||!S.stagedScene||S.stagedScene===S.activeScene;
+  $('transHint').textContent=S.studio
+    ?'طور الاستوديو مفعّل: اختر مشهدًا للمعاينة، ثم اضغط «انتقال» لنقله إلى البرنامج.'
+    :'يُطبَّق التأثير عند تبديل المشهد من قائمة المشاهد.';
+}
+$('btnStudio').onclick=()=>{
+  S.studio=!S.studio;
+  if(S.studio)S.stagedScene=S.activeScene;
+  renderScenes();syncStudioUi();
+  toast(S.studio?'طور الاستوديو مفعّل: اختر مشهدًا ثم اضغط «انتقال»':'طور الاستوديو متوقف');
+};
+$('btnTransition').onclick=()=>{if(S.stagedScene)applyScene(S.stagedScene)};
+$('btnStream').onclick=()=>{
+  openModal('بدء البث',
+    '<p class="dim">هذا المسجل موقع مستقل يعمل كليًا في متصفحك، والمتصفح لا يستطيع البث المباشر إلى يوتيوب أو تيك توك بنفسه — يحتاج ذلك خادم بث أو برنامجًا على الجهاز. لذلك لا يبدأ بث فعلي من هنا، ولن نمثّل أنه يبث.</p>'
+    +'<p class="dim">البديل المضمون: سجّل محليًا بجودة كاملة مع حفظ مباشر في ملف على جهازك، ثم ارفع الملف. وإن احتجت بثًا مباشرًا فعلًا، فبرنامج OBS على اللابتوب هو الأداة الصحيحة له.</p>',
+    [{label:'بدء التسجيل بدلًا من البث',primary:true,fn:()=>{closeModal();if(!S.rec.on)startRecording()}},
+     {label:'إغلاق',fn:closeModal}]);
+};
+$('btnVirtual').onclick=()=>{
+  openModal('الكاميرا الافتراضية',
+    '<p class="dim">المتصفح لا يستطيع تسجيل كاميرا افتراضية في نظام التشغيل تظهر في البرامج الأخرى — ذلك يحتاج برنامجًا على الجهاز. المتاح هنا معاينة عائمة (صورة داخل صورة) تبقى فوق النوافذ أثناء عملك.</p>',
+    [{label:'تشغيل المعاينة العائمة',primary:true,fn:async()=>{
+        closeModal();
+        if(!S.stream){toast('شغّل الكاميرا أولًا');return}
+        try{
+          if(document.pictureInPictureElement)await document.exitPictureInPicture();
+          else await video.requestPictureInPicture();
+        }catch(e){toast('المعاينة العائمة غير متاحة في هذا المتصفح',4200)}
+      }},
+     {label:'إعدادات الفيديو',fn:()=>openSettings('video')},
+     {label:'إغلاق',fn:closeModal}]);
+};
+$('btnVideoSettings').onclick=()=>openSettings('video');
 $('btnRecord').onclick=()=>S.rec.on?stopRecording():startRecording();
 $('btnPause').onclick=togglePause;
 $('btnSnapshot').onclick=snapshot;
 $('btnPrompter').onclick=togglePrompter;
 $('btnLibrary').onclick=openLibrary;
-$('btnSettings').onclick=()=>openSettings('output');
+$('btnSettings').onclick=()=>openSettings('general');
 $('btnStartDevices').onclick=()=>startDevices('manual');
 $('btnFullscreen').onclick=toggleFullscreen;
 $('btnHelpTop').onclick=openHelp;
@@ -1682,15 +1799,14 @@ $('sceneMore').onclick=e=>openMenu(e.currentTarget,[
   {label:'مرشحات المشهد',fn:openFilters}
 ]);
 $('transMore').onclick=e=>openMenu(e.currentTarget,[
-  {label:'تلاشي 300ms',fn:()=>{S.transition={type:'fade',ms:300};$('transType').value='fade';$('transMs').value=300}},
-  {label:'قطع فوري',fn:()=>{S.transition={type:'cut',ms:0};$('transType').value='cut';$('transMs').value=0}},
-  {label:'تمرير 500ms',fn:()=>{S.transition={type:'slide',ms:500};$('transType').value='slide';$('transMs').value=500}}
+  {label:'تمرير — 50ms',fn:()=>{S.transition={type:'slide',ms:50};$('transType').value='slide';$('transMs').value=50}},
+  {label:'تلاشي — 300ms',fn:()=>{S.transition={type:'fade',ms:300};$('transType').value='fade';$('transMs').value=300}},
+  {label:'قطع — فوري',fn:()=>{S.transition={type:'cut',ms:0};$('transType').value='cut';$('transMs').value=0}}
 ]);
 $('srcAdd').onclick=e=>openMenu(e.currentTarget,[
   {label:'جهاز التقاط الفيديو (كاميرا)',fn:()=>openSourceProps('camera')},
   {label:'التقاط صوت الإدخال (مايك)',fn:()=>openSourceProps('mic')},
-  {label:'نص (الملقّن)',fn:()=>openSourceProps('prompter')},
-  {label:'مناطق الأمان',fn:()=>openSourceProps('safe')}
+  {label:'نص (الملقّن)',fn:()=>openSourceProps('prompter')}
 ]);
 $('srcDel').onclick=()=>toggleSourceVisible(S.sourceSel);
 $('srcProps').onclick=()=>openSourceProps(S.sourceSel);
@@ -1723,14 +1839,77 @@ document.addEventListener('click',e=>{
   if(S.audioCtx&&S.audioCtx.state==='suspended')S.audioCtx.resume().catch(()=>{});
 });
 
+/* ===== حفظ الإعدادات على هذا الجهاز (مثل نسخة الاستوديو) ===== */
+const SETTINGS_KEY='camera-studio-settings';
+function settingsSnapshot(){
+  return {aspect:S.aspect,res:S.res,fps:S.fps,mirror:S.mirror,countdown:S.countdown,
+    safe:S.safe,transition:S.transition,dest:S.dest,format:S.format,bitrateMbps:S.bitrateMbps,
+    prefix:S.prefix,gateDb:S.gateDb,silenceSec:S.silenceSec,proc:S.proc,gain:S.gain,
+    scenes:S.scenes,activeScene:S.activeScene,camId:S.camId,micId:S.micId,
+    prompter:{text:S.prompter.text,speed:S.prompter.speed,size:S.prompter.size}};
+}
+let lastSavedSettings='';
+function saveSettings(){
+  try{
+    const j=JSON.stringify(settingsSnapshot());
+    if(j!==lastSavedSettings){lastSavedSettings=j;localStorage.setItem(SETTINGS_KEY,j)}
+  }catch(_){}
+}
+function loadSettings(){
+  try{
+    const raw=localStorage.getItem(SETTINGS_KEY);
+    if(!raw)return;
+    const v=JSON.parse(raw);
+    if(v.aspect&&ASPECTS[v.aspect])S.aspect=v.aspect;
+    if([720,1080,1440,2160].includes(v.res))S.res=v.res;
+    if([24,30,60,120].includes(v.fps))S.fps=v.fps;
+    if(typeof v.mirror==='boolean')S.mirror=v.mirror;
+    if([0,3,5,10].includes(v.countdown))S.countdown=v.countdown;
+    if(['off','tiktok','youtube','thirds'].includes(v.safe)){S.safe=v.safe;S.visible.safe=v.safe!=='off'}
+    if(v.transition&&['slide','fade','cut'].includes(v.transition.type))
+      S.transition={type:v.transition.type,ms:clamp(+v.transition.ms||0,0,3000)};
+    if(['file','library'].includes(v.dest))S.dest=v.dest;
+    if(['auto','mp4','webm'].includes(v.format))S.format=v.format;
+    if(typeof v.bitrateMbps==='number')S.bitrateMbps=v.bitrateMbps;
+    if(v.prefix)S.prefix=String(v.prefix);
+    if(typeof v.gateDb==='number')S.gateDb=v.gateDb;
+    if(typeof v.silenceSec==='number')S.silenceSec=v.silenceSec;
+    if(v.proc)S.proc={echo:!!v.proc.echo,noise:!!v.proc.noise,agc:!!v.proc.agc};
+    if(typeof v.gain==='number')S.gain=clamp(v.gain,0,2);
+    if(Array.isArray(v.scenes)&&v.scenes.length&&v.scenes.every(x=>x&&x.id&&x.name&&ASPECTS[x.aspect])){
+      S.scenes=v.scenes;
+      if(v.activeScene&&S.scenes.some(x=>x.id===v.activeScene)){
+        S.activeScene=v.activeScene;
+        S.aspect=S.scenes.find(x=>x.id===v.activeScene).aspect;
+      }else S.activeScene=S.scenes[0].id;
+    }
+    if(v.camId)S.camId=v.camId;
+    if(v.micId)S.micId=v.micId;
+    if(v.prompter){S.prompter.text=v.prompter.text||'';
+      S.prompter.speed=clamp(+v.prompter.speed||40,10,140);
+      S.prompter.size=clamp(+v.prompter.size||30,20,64)}
+  }catch(_){}
+}
+
 /* ===== الإقلاع ===== */
+loadSettings();
+S.stagedScene=S.activeScene;
+$('transType').value=S.transition.type;
+$('transMs').value=S.transition.ms;
+$('countdownSel').value=S.countdown;
+$('safeSel').value=S.safe;
+$('gainSlider').value=Math.round(S.gain*100);
+applyMirrorPreview();
 renderScenes();renderSources();renderSafezone();renderPrompter();
-resizeCanvas();updateInfo();syncRecUi();syncMuteBtn();
+resizeCanvas();updateInfo();syncRecUi();syncMuteBtn();syncGainRead();syncMixerHidden();syncStudioUi();
+updateStorageInfo();
 requestAnimationFrame(drawLoop);
 requestAnimationFrame(meterTick);
 logEvent('recorder loaded; direct-file='+(!!window.showSaveFilePicker)+' mediaRecorder='+(!!window.MediaRecorder));
-refreshDevices().then(()=>startDevices('auto'));
+refreshDevices();
 checkRecovery();
+setInterval(saveSettings,1500);
+window.addEventListener('beforeunload',saveSettings);
 </script>
 </body>
 </html>
