@@ -1,0 +1,1736 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>مسجل الكاميرا الخارجي</title>
+<meta name="description" content="مسجل كاميرا ومايك خارجي مستقل يعمل في المتصفح: تسجيل طويل يكتب مباشرة في ملف على الجهاز، مع بوابة صوت وملقّن ومكتبة محلية.">
+<style>
+:root{
+  --title:#EDF5F9; --menu:#1D1F26; --preview-bg:#13141A; --panel:#272A33;
+  --panel-head:#323540; --btn:#3C404D; --btn-hover:#484D5E; --sel:#284CB8;
+  --slider:#476BD7; --text:#E8EAF0; --dim:#A7ACBA; --faint:#7C8194;
+  --red:#E5484D; --red-dark:#7A1620; --green:#3FB950; --yellow:#E3B341;
+  --border:#1A1B21; --input:#1D1F26;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--preview-bg);color:var(--text);
+  font:13px/1.5 "Segoe UI",Tahoma,system-ui,sans-serif;
+  height:100dvh;display:flex;flex-direction:column;overflow:hidden;
+  -webkit-tap-highlight-color:transparent}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--btn);border:1px solid var(--border);border-radius:4px;
+  padding:6px 12px;cursor:pointer;min-height:34px;display:inline-flex;align-items:center;gap:7px;justify-content:center}
+button:hover{background:var(--btn-hover)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.sel,button.primary{background:var(--sel)}
+button.danger{background:var(--red-dark)}
+button svg{width:15px;height:15px;flex:none}
+select,input[type=text],input[type=number],textarea{
+  background:var(--input);border:1px solid var(--btn);border-radius:4px;padding:6px 8px;min-height:34px}
+select{max-width:100%}
+input[type=range]{accent-color:var(--slider);height:28px;cursor:pointer}
+label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--dim)}
+label.row{flex-direction:row;align-items:center;gap:8px;color:var(--text);min-height:36px;cursor:pointer}
+label.row input{width:18px;height:18px;accent-color:var(--sel);flex:none}
+.num{direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums}
+.dim{color:var(--dim)} .small{font-size:12px}
+
+.titlebar{background:var(--title);color:#1c2733;height:34px;flex:none;
+  display:flex;align-items:center;gap:10px;padding:0 10px;font-size:13px}
+.titlebar .dot{width:11px;height:11px;border-radius:50%;background:var(--red);flex:none}
+.titlebar .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titlebar .sp{flex:1}
+.titlebar button{background:transparent;border:0;color:#33414f;min-height:30px;padding:4px 8px}
+.titlebar button:hover{background:#d7e5ee}
+.menubar{background:var(--menu);flex:none;display:flex;direction:ltr;flex-wrap:wrap;padding:0 4px}
+.menubar button{background:none;border:0;border-radius:0;min-height:32px;padding:5px 12px;color:var(--text)}
+.menubar button:hover,.menubar button.open{background:var(--panel-head)}
+
+main{flex:1;min-height:0;display:grid;gap:4px;padding:4px;direction:ltr;
+  grid-template-columns:218px minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) 254px}
+.leftcol,.center,.bottomrow .panel{direction:rtl}
+.leftcol{grid-row:1/3;display:flex;flex-direction:column;gap:4px;min-height:0}
+.center{display:flex;flex-direction:column;min-height:0;min-width:0}
+.bottomrow{display:grid;grid-template-columns:1.3fr .85fr 1.05fr;gap:4px;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:4px;
+  display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.panel>h2{background:var(--panel-head);font-size:12.5px;font-weight:600;padding:5px 9px;flex:none;
+  display:flex;align-items:center;gap:8px}
+.panel>h2 .sp{flex:1}
+.pbody{flex:1;overflow:auto;padding:7px;min-height:0}
+.pfoot{flex:none;display:flex;gap:3px;padding:4px;border-top:1px solid var(--border);flex-wrap:wrap}
+.pfoot button{min-height:30px;min-width:34px;padding:4px 8px}
+#scenesPanel{flex:0 0 37%}
+#sourcesPanel{flex:1}
+.listitem{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:4px;cursor:pointer;min-height:36px}
+.listitem:hover{background:var(--panel-head)}
+.listitem.sel{background:var(--sel)}
+.listitem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.listitem .sub{display:block;font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.listitem.sel .sub{color:#c9d6ff}
+.iconbtn{background:none;border:0;min-height:30px;min-width:30px;padding:3px;color:var(--text)}
+.iconbtn:hover{background:rgba(255,255,255,.12)}
+.iconbtn.off{color:var(--faint)}
+
+.preview{flex:1;min-height:0;background:var(--preview-bg);position:relative;
+  display:flex;align-items:center;justify-content:center;overflow:auto}
+.stage{position:relative;flex:none;transition:opacity .3s}
+.stage canvas{display:block;background:#000;box-shadow:0 0 0 1px #000,0 6px 30px rgba(0,0,0,.55)}
+.overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.recbadge{position:absolute;top:10px;inset-inline-start:10px;background:rgba(0,0,0,.62);
+  border-radius:4px;padding:3px 9px;font-size:12.5px;display:none;align-items:center;gap:7px;direction:ltr;z-index:5}
+.recbadge.on{display:flex}
+.recbadge i{width:10px;height:10px;border-radius:50%;background:var(--red);animation:pulse 1.2s infinite}
+.recbadge.paused i{animation:none;background:var(--yellow)}
+@keyframes pulse{50%{opacity:.25}}
+.alarm{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:92%;
+  background:var(--red-dark);border:1px solid var(--red);border-radius:4px;
+  padding:8px 14px;font-weight:700;font-size:14px;display:none;text-align:center;z-index:6}
+.alarm.on{display:block;animation:pulse 1s infinite}
+.countdown{position:absolute;inset:0;display:none;place-items:center;background:rgba(0,0,0,.35);z-index:7}
+.countdown.on{display:grid}
+.countdown b{font-size:min(26vh,180px);line-height:1;text-shadow:0 4px 30px #000}
+.nosignal{position:absolute;inset:0;display:none;place-items:center;background:#000;z-index:4;padding:20px}
+.nosignal.on{display:grid}
+.nosignal .box{text-align:center;max-width:460px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.nosignal h3{font-size:17px}
+.nosignal p{color:var(--dim)}
+.safezone{position:absolute;inset:0;display:none;z-index:2}
+.safezone.on{display:block}
+.safezone .frame{position:absolute;inset:4.5%;border:1px dashed rgba(255,255,255,.55)}
+.safezone .thirds{position:absolute;inset:0;background:
+  linear-gradient(to right,transparent calc(33.33% - .5px),rgba(255,255,255,.28) 33.33%,transparent calc(33.33% + .5px)),
+  linear-gradient(to right,transparent calc(66.66% - .5px),rgba(255,255,255,.28) 66.66%,transparent calc(66.66% + .5px)),
+  linear-gradient(to bottom,transparent calc(33.33% - .5px),rgba(255,255,255,.28) 33.33%,transparent calc(33.33% + .5px)),
+  linear-gradient(to bottom,transparent calc(66.66% - .5px),rgba(255,255,255,.28) 66.66%,transparent calc(66.66% + .5px))}
+.safezone .shade{position:absolute;background:rgba(229,72,77,.20);border:1px solid rgba(229,72,77,.55)}
+.safezone .shade span{position:absolute;inset:auto 4px 4px 4px;font-size:11px;color:#ffd7d9;text-align:center}
+.prompter{position:absolute;inset-inline:6%;top:0;height:46%;display:none;overflow:hidden;z-index:3;
+  background:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,.55) 78%,transparent);
+  border-radius:0 0 6px 6px;pointer-events:none}
+.prompter.on{display:block}
+.prompter .txt{position:absolute;left:0;right:0;top:0;padding:14px 18px;text-align:center;
+  font-weight:700;line-height:1.65;white-space:pre-wrap;will-change:transform}
+.prompter .guide{position:absolute;left:8%;right:8%;top:38%;border-top:2px solid rgba(227,179,65,.8)}
+.previewbar{flex:none;background:var(--panel);border:1px solid var(--border);border-radius:4px;
+  margin-top:4px;display:flex;align-items:center;gap:6px;padding:4px 8px;flex-wrap:wrap}
+.previewbar button{min-height:30px;padding:3px 10px}
+.previewbar .info{margin-inline-start:auto;color:var(--dim);font-size:12px;display:flex;gap:12px;flex-wrap:wrap}
+
+.mixer-chan{display:flex;flex-direction:column;gap:5px}
+.mixer-chan .head{display:flex;align-items:center;gap:7px}
+.mixer-chan .head b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.meterwrap{position:relative;height:14px;border-radius:2px;overflow:hidden;background:#101116;border:1px solid var(--border);direction:ltr}
+.meterfill{position:absolute;inset:0;background:linear-gradient(to right,#2e9e44 0 66.7%,#d9a514 66.7% 85%,#c22 85% 100%)}
+.metercover{position:absolute;top:0;bottom:0;right:0;background:#101116;width:100%}
+.meterpeak{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:0}
+.meterscale{position:relative;height:15px;font-size:10px;color:var(--faint);direction:ltr}
+.meterscale span{position:absolute;transform:translateX(-50%)}
+.mixer-row{display:flex;align-items:center;gap:7px}
+.mixer-row input[type=range]{flex:1;min-width:60px}
+.dbread{min-width:76px;text-align:center;background:var(--input);border:1px solid var(--btn);
+  border-radius:4px;padding:4px 6px;font-size:12px}
+.voicestate{font-size:12px;display:flex;align-items:center;gap:6px}
+.voicestate i{width:9px;height:9px;border-radius:50%;background:var(--faint);flex:none}
+.voicestate.ok i{background:var(--green)}
+.voicestate.bad i{background:var(--red)}
+
+.field{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.field label{flex:0 0 96px}
+.field select,.field input{flex:1;min-width:0}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.controls button{min-height:38px;font-size:13.5px}
+#btnRecord{grid-column:1/3;min-height:46px;font-size:15px;font-weight:700}
+#btnRecord .rdot{width:13px;height:13px;border-radius:50%;background:var(--red);flex:none}
+#btnRecord.recording{background:var(--red-dark);border-color:var(--red)}
+#btnRecord.recording .rdot{border-radius:2px;animation:pulse 1.2s infinite}
+.destline{grid-column:1/3;font-size:12px;color:var(--dim);text-align:center}
+
+.statusbar{flex:none;background:var(--menu);border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:18px;padding:5px 12px;font-size:12.5px;flex-wrap:wrap;
+  padding-bottom:max(5px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.statusbar .st{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.statusbar i{width:9px;height:9px;border-radius:50%;background:var(--faint);flex:none}
+.statusbar .live i{background:var(--red);animation:pulse 1.2s infinite}
+.statusbar .ok i{background:var(--green)}
+.statusbar .sp{flex:1}
+
+.menu{position:fixed;z-index:60;background:var(--panel-head);border:1px solid #4A4F60;
+  border-radius:4px;box-shadow:0 10px 34px rgba(0,0,0,.55);padding:4px;min-width:228px;display:none;max-height:86dvh;overflow:auto}
+.menu.on{display:block}
+.menu button{display:flex;width:100%;background:none;border:0;justify-content:flex-start;
+  padding:8px 12px;min-height:38px;text-align:right}
+.menu button:hover{background:var(--sel)}
+.menu hr{border:0;border-top:1px solid #4A4F60;margin:4px 2px}
+.modalwrap{position:fixed;inset:0;z-index:70;background:rgba(5,6,9,.66);
+  display:none;place-items:center;padding:14px}
+.modalwrap.on{display:grid}
+.modal{background:var(--panel);border:1px solid #4A4F60;border-radius:6px;
+  width:min(700px,96vw);max-height:94dvh;display:flex;flex-direction:column;box-shadow:0 18px 60px rgba(0,0,0,.6)}
+.modal>h3{background:var(--panel-head);padding:10px 14px;font-size:14.5px;border-radius:6px 6px 0 0;
+  display:flex;align-items:center;gap:8px}
+.modal>h3 .sp{flex:1}
+.mbody{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.mfoot{padding:10px 14px;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap}
+.mfoot .sp{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.note{background:var(--input);border:1px solid var(--btn);border-radius:4px;padding:9px 12px;color:var(--dim);font-size:12.5px}
+.note b{color:var(--text)}
+.warn{border-color:var(--yellow);color:#f0d9a0}
+.err{border-color:var(--red);color:#ffc9cb}
+.setlayout{display:flex;gap:14px;min-height:320px}
+.settabs{display:flex;flex-direction:column;gap:3px;flex:0 0 138px}
+.settabs button{justify-content:flex-start;background:none;border:0;min-height:38px}
+.settabs button.sel{background:var(--sel)}
+.setpage{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.libitem{display:flex;align-items:center;gap:10px;background:var(--input);border:1px solid var(--btn);
+  border-radius:4px;padding:9px 11px;flex-wrap:wrap}
+.libitem .meta{flex:1;min-width:180px}
+.libitem .meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.libitem .meta span{color:var(--dim);font-size:12px}
+video.player{width:100%;max-height:56dvh;background:#000;border-radius:4px}
+.logbox{background:#101116;border:1px solid var(--btn);border-radius:4px;padding:10px;
+  font:12px/1.7 Consolas,monospace;direction:ltr;text-align:left;max-height:46dvh;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.toast{position:fixed;bottom:calc(48px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);
+  z-index:80;background:var(--panel-head);border:1px solid #4A4F60;border-radius:4px;
+  padding:10px 16px;box-shadow:0 10px 34px rgba(0,0,0,.55);display:none;max-width:92vw;text-align:center}
+.toast.on{display:block}
+textarea.prompterText{min-height:150px;resize:vertical;line-height:1.7}
+kbd{background:var(--input);border:1px solid var(--btn);border-bottom-width:2px;border-radius:4px;
+  padding:1px 7px;font-family:inherit;direction:ltr;display:inline-block}
+table.keys{border-collapse:collapse;width:100%}
+table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
+
+@media (max-width:860px){
+  body{height:auto;min-height:100dvh;overflow:auto}
+  main{display:flex;flex-direction:column}
+  .center{order:1}
+  .preview{height:54dvh;flex:none}
+  .bottomrow{order:2;display:flex;flex-direction:column}
+  #controlsPanel{order:-1;position:sticky;bottom:0;z-index:20}
+  .leftcol{order:3}
+  #scenesPanel{flex:none}
+  .panel .pbody{overflow:visible}
+  button{min-height:42px}
+  .pfoot button{min-height:40px;min-width:44px}
+  .iconbtn{min-height:40px;min-width:40px}
+  .menubar button{min-height:40px}
+  .grid2{grid-template-columns:1fr}
+  .setlayout{flex-direction:column}
+  .settabs{flex-direction:row;flex-wrap:wrap;flex:none}
+  .statusbar{gap:10px}
+  .titlebar .num{display:none}
+  .nosignal{padding:10px;overflow:auto}
+  .nosignal .box{gap:8px}
+  .nosignal h3{font-size:15px}
+  .nosignal p{font-size:12.5px;line-height:1.45}
+}
+@media (prefers-reduced-motion:reduce){
+  .recbadge i,.alarm.on,#btnRecord.recording .rdot,.statusbar .live i{animation:none}
+  .stage{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="titlebar">
+  <span class="dot" aria-hidden="true"></span>
+  <span class="t">مسجل الكاميرا الخارجي — <span id="titleScene">مشهد يوتيوب</span></span>
+  <span class="sp"></span>
+  <span class="num" id="titleClock"></span>
+  <button id="btnHelpTop" title="مساعدة ومفاتيح الاختصار" aria-label="مساعدة">؟</button>
+  <button id="btnFullscreen" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button>
+</div>
+<nav class="menubar" id="menubar" aria-label="القوائم"></nav>
+
+<main>
+  <div class="leftcol">
+    <section class="panel" id="scenesPanel" aria-label="المشاهد">
+      <h2>المشاهد</h2>
+      <div class="pbody" id="sceneList"></div>
+      <div class="pfoot">
+        <button id="sceneAdd" title="مشهد جديد" aria-label="مشهد جديد">+</button>
+        <button id="sceneDel" title="حذف المشهد" aria-label="حذف المشهد">🗑</button>
+        <button id="sceneFilters" title="مرشحات المشهد" aria-label="مرشحات المشهد">⧩</button>
+        <button id="sceneUp" title="نقل لأعلى" aria-label="نقل المشهد لأعلى">↑</button>
+        <button id="sceneMore" title="المزيد" aria-label="خيارات المشهد">⋮</button>
+      </div>
+    </section>
+    <section class="panel" id="sourcesPanel" aria-label="المصادر">
+      <h2>المصادر</h2>
+      <div class="pbody" id="sourceList"></div>
+      <div class="pfoot">
+        <button id="srcAdd" title="إضافة مصدر" aria-label="إضافة مصدر">+</button>
+        <button id="srcDel" title="إخفاء المصدر" aria-label="إخفاء المصدر">🗑</button>
+        <button id="srcProps" title="خصائص المصدر" aria-label="خصائص المصدر">⚙</button>
+        <button id="srcUp" title="نقل لأعلى" aria-label="نقل المصدر لأعلى">↑</button>
+        <button id="srcMore" title="المزيد" aria-label="خيارات المصدر">⋮</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="center">
+    <div class="preview" id="previewBox">
+      <div class="stage" id="stage">
+        <canvas id="canvas" width="1920" height="1080"></canvas>
+        <div class="overlay">
+          <div class="safezone" id="safezone"></div>
+          <div class="prompter" id="prompter"><div class="txt" id="prompterTxt"></div><div class="guide"></div></div>
+          <div class="recbadge" id="recBadge"><i></i><span id="recBadgeTxt">REC 00:00:00</span></div>
+          <div class="alarm" id="alarm" role="alert"></div>
+          <div class="countdown" id="countdown"><b id="countdownNum">3</b></div>
+        </div>
+        <div class="nosignal" id="nosignal">
+          <div class="box">
+            <h3 id="nosignalTitle">الكاميرا غير مشغّلة</h3>
+            <p id="nosignalMsg">اضغط تشغيل واسمح للمتصفح بالوصول إلى الكاميرا والمايك الخارجي. التسجيل والحفظ يبقيان على جهازك.</p>
+            <button class="primary" id="btnStartDevices" style="min-height:46px;padding:8px 22px">تشغيل الكاميرا والمايك</button>
+            <p class="small">إذا لم تظهر الكاميرا: أغلق أي برنامج يستخدمها، وتأكد من إذن الكاميرا في المتصفح وغطاء العدسة.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="previewbar">
+      <button id="srcPropsBar">خصائص</button>
+      <button id="srcFiltersBar">المرشّحات</button>
+      <span class="dim" aria-hidden="true">|</span>
+      <button id="zoomOut" aria-label="تصغير المعاينة">−</button>
+      <span class="num" id="zoomPct">100%</span>
+      <button id="zoomIn" aria-label="تكبير المعاينة">+</button>
+      <button id="zoomFit">القياس لحد النافذة</button>
+      <span class="info">
+        <span>الإخراج <span class="num" id="infoOut">1920×1080</span></span>
+        <span>الكاميرا <span class="num" id="infoCam">—</span></span>
+        <span>الحجم التقريبي <span class="num" id="infoSize">—</span>/ساعة</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="bottomrow">
+    <section class="panel" id="mixerPanel" aria-label="مازج الصوت">
+      <h2>مازج الصوت</h2>
+      <div class="pbody">
+        <div class="mixer-chan">
+          <div class="head">
+            <b id="micName">Mic/Aux</b>
+            <span class="dim small">عالمي</span>
+            <button class="iconbtn" id="micMore" title="خصائص المايك" aria-label="خصائص المايك">▼</button>
+          </div>
+          <div class="meterwrap" aria-hidden="true">
+            <div class="meterfill"></div>
+            <div class="metercover" id="meterCover"></div>
+            <div class="meterpeak" id="meterPeak"></div>
+          </div>
+          <div class="meterscale" aria-hidden="true">
+            <span style="left:0%">−60</span><span style="left:33.3%">−40</span>
+            <span style="left:66.7%">−20</span><span style="left:85%">−9</span>
+            <span style="left:99%">0</span>
+          </div>
+          <div class="mixer-row">
+            <button id="btnMute" title="كتم المايك" aria-label="كتم المايك">🔊</button>
+            <input type="range" id="gainSlider" min="0" max="200" value="100" aria-label="مستوى صوت المايك">
+            <button id="btnMonitor" title="مراقبة الصوت بالسماعة" aria-label="مراقبة الصوت بالسماعة">🎧</button>
+            <span class="dbread num" id="dbRead">−∞ dB</span>
+          </div>
+          <div class="voicestate" id="voiceState"><i></i><span>بانتظار تشغيل المايك…</span></div>
+        </div>
+      </div>
+      <div class="pfoot">
+        <button id="mixerHidden">مخفي 0</button>
+        <button id="mixerLayout">تغيير التخطيط</button>
+        <button id="mixerAdv">خصائص الصوت المتقدمة</button>
+      </div>
+    </section>
+
+    <section class="panel" id="transitionPanel" aria-label="تأثير انتقال المشهد">
+      <h2>تأثير انتقال المشهد</h2>
+      <div class="pbody">
+        <div class="field"><label for="transType">النوع</label>
+          <select id="transType">
+            <option value="fade">تلاشي</option>
+            <option value="cut">قطع</option>
+            <option value="slide">تمرير</option>
+          </select>
+        </div>
+        <div class="field"><label for="transMs">المدة</label>
+          <input type="number" id="transMs" value="300" min="0" max="3000" step="50">
+          <span class="dim">ms</span>
+        </div>
+        <div class="field"><label for="countdownSel">عدّ تنازلي</label>
+          <select id="countdownSel">
+            <option value="0">بدون</option>
+            <option value="3" selected>3 ثوانٍ</option>
+            <option value="5">5 ثوانٍ</option>
+            <option value="10">10 ثوانٍ</option>
+          </select>
+        </div>
+        <div class="field"><label for="safeSel">مناطق الأمان</label>
+          <select id="safeSel">
+            <option value="off">إيقاف</option>
+            <option value="tiktok">تيك توك</option>
+            <option value="youtube">يوتيوب</option>
+            <option value="thirds">شبكة الأثلاث</option>
+          </select>
+        </div>
+      </div>
+      <div class="pfoot">
+        <button id="transAdd" title="انتقال جديد (مشهد)" aria-label="مشهد جديد">+</button>
+        <button id="transDel" title="حذف المشهد الحالي" aria-label="حذف المشهد الحالي">🗑</button>
+        <button id="transMore" title="المزيد" aria-label="خيارات الانتقال">⋮</button>
+      </div>
+    </section>
+
+    <section class="panel" id="controlsPanel" aria-label="التحكم">
+      <h2>التحكم</h2>
+      <div class="pbody">
+        <div class="controls">
+          <button id="btnRecord"><span class="rdot"></span><span id="btnRecordTxt">بدء التسجيل</span></button>
+          <button id="btnPause" disabled>إيقاف مؤقت</button>
+          <button id="btnSnapshot">التقاط صورة</button>
+          <button id="btnPrompter">الملقّن</button>
+          <button id="btnLibrary">مكتبة التسجيلات</button>
+          <button id="btnSettings">إعدادات</button>
+          <div class="destline" id="destLine">الحفظ: ملف مباشر على الجهاز أثناء التسجيل</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="statusbar" aria-label="شريط الحالة">
+  <span class="st" id="stStream"><i></i>البث <span class="num">00:00:00</span></span>
+  <span class="st" id="stRec"><i></i>التسجيل <span class="num" id="stRecTime">00:00:00</span></span>
+  <span class="st">المكتوب <span class="num" id="stBytes">0 MB</span></span>
+  <span class="st" id="stMic"><i></i><span id="stMicTxt">المايك: —</span></span>
+  <span class="sp"></span>
+  <span class="st">CPU (تقديري) <span class="num" id="stCpu">—</span></span>
+  <span class="st"><span class="num" id="stFps">—</span> FPS</span>
+</footer>
+
+<div class="menu" id="menu" role="menu"></div>
+<div class="modalwrap" id="modalWrap">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3><span id="modalTitle"></span><span class="sp"></span>
+      <button class="iconbtn" id="modalClose" aria-label="إغلاق">✕</button></h3>
+    <div class="mbody" id="modalBody"></div>
+    <div class="mfoot" id="modalFoot"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<video id="camVideo" playsinline muted style="display:none"></video>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const pad2=n=>String(n).padStart(2,'0');
+function fmtTime(sec){sec=Math.max(0,Math.floor(sec));return pad2(Math.floor(sec/3600))+':'+pad2(Math.floor(sec/60)%60)+':'+pad2(sec%60)}
+function fmtBytes(b){if(!b)return '0 MB';if(b<1048576)return (b/1024).toFixed(0)+' KB';if(b<1073741824)return (b/1048576).toFixed(1)+' MB';return (b/1073741824).toFixed(2)+' GB'}
+function stamp(){const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'_'+pad2(d.getHours())+'-'+pad2(d.getMinutes())+'-'+pad2(d.getSeconds())}
+
+const ASPECTS={'16:9':16/9,'9:16':9/16,'1:1':1,'4:5':4/5};
+const S={
+  stream:null,camId:'',micId:'',cams:[],mics:[],
+  aspect:'16:9',res:1080,fps:30,mirror:false,
+  filters:{b:100,c:100,s:100},
+  gain:1,muted:false,monitor:false,
+  proc:{echo:false,noise:false,agc:false},
+  countdown:3,silenceSec:8,gateDb:-45,
+  dest:'file',format:'auto',bitrateMbps:0,prefix:'تسجيل',
+  zoom:1,fit:true,safe:'off',
+  scenes:[
+    {id:'sc1',name:'مشهد يوتيوب',aspect:'16:9'},
+    {id:'sc2',name:'مشهد تيك توك',aspect:'9:16'},
+    {id:'sc3',name:'مشهد مربع',aspect:'1:1'},
+    {id:'sc4',name:'مشهد 4:5',aspect:'4:5'}
+  ],
+  activeScene:'sc1',
+  sources:[
+    {id:'camera',name:'جهاز التقاط الفيديو',sub:'الكاميرا'},
+    {id:'mic',name:'Mic/Aux',sub:'المايك الخارجي'},
+    {id:'prompter',name:'الملقّن',sub:'نص على المعاينة فقط'},
+    {id:'safe',name:'مناطق الأمان',sub:'دليل على المعاينة فقط'}
+  ],
+  sourceSel:'camera',
+  visible:{camera:true,mic:true,prompter:false,safe:false},
+  locked:{camera:false,mic:false,prompter:false,safe:false},
+  transition:{type:'fade',ms:300},
+  prompter:{playing:false,speed:42,size:34,text:'',offset:0,last:0},
+  level:{db:-60,peak:-60,peakAt:0,lastVoice:0,above:false},
+  rec:{on:false,paused:false,starting:false,recorder:null,bytes:0,startedAt:0,pausedMs:0,pauseAt:0,
+       mode:'',fileName:'',writable:null,queue:Promise.resolve(),sessionId:'',seq:0,mime:'',alarmOn:false,alarmLogged:false},
+  log:[],audioCtx:null,analyser:null,gainNode:null,recDest:null,monitorGain:null,
+  wakeLock:null,drawFps:0,drawMsAvg:0,actualCam:null
+};
+
+function logEvent(msg){
+  const line=new Date().toISOString().slice(11,19)+'  '+msg;
+  S.log.push(line); if(S.log.length>400)S.log.shift();
+}
+let toastTimer=0;
+function toast(msg,ms){
+  const t=$('toast');t.textContent=msg;t.classList.add('on');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),ms||3400);
+}
+function canvasDims(){
+  const r=ASPECTS[S.aspect],base=S.res;let w,h;
+  if(r>=1){h=base;w=Math.round(base*r/2)*2}else{w=base;h=Math.round(base/r/2)*2}
+  return{w:w,h:h};
+}
+function autoBitrateMbps(){
+  if(S.bitrateMbps>0)return S.bitrateMbps;
+  const base=S.res<=720?5:S.res<=1080?10:S.res<=1440?18:40;
+  const f=S.fps<=24?.85:S.fps<=30?1:S.fps<=60?1.6:2.2;
+  return Math.min(60,Math.round(base*f*10)/10);
+}
+function updateInfo(){
+  const d=canvasDims();
+  $('infoOut').textContent=d.w+'×'+d.h+' @'+S.fps;
+  $('infoCam').textContent=S.actualCam?(S.actualCam.w+'×'+S.actualCam.h+' @'+Math.round(S.actualCam.fps||0)):'—';
+  $('infoSize').textContent='≈'+(autoBitrateMbps()*3600/8/1024).toFixed(1)+' GB';
+  $('destLine').textContent=S.dest==='file'
+    ?(window.showSaveFilePicker?'الحفظ: ملف مباشر على الجهاز أثناء التسجيل':'الحفظ: مكتبة المتصفح ثم تنزيل (هذا المتصفح لا يدعم الكتابة المباشرة)')
+    :'الحفظ: مكتبة المتصفح المحلية ثم تنزيل';
+}
+
+
+/* ===== المعاينة والرسم (إطار واحد ثابت، بلا وميض) ===== */
+const canvas=$('canvas'),ctx=canvas.getContext('2d'),video=$('camVideo');
+function resizeCanvas(){
+  const d=canvasDims();
+  if(canvas.width!==d.w||canvas.height!==d.h){canvas.width=d.w;canvas.height=d.h}
+  drawFrame();fitStage();updateInfo();
+}
+function drawFrame(){
+  const t0=performance.now();
+  const W=canvas.width,H=canvas.height;
+  ctx.save();
+  ctx.filter='brightness('+S.filters.b+'%) contrast('+S.filters.c+'%) saturate('+S.filters.s+'%)';
+  if(S.visible.camera&&video.readyState>=2&&video.videoWidth>0){
+    const sw0=video.videoWidth,sh0=video.videoHeight,dr=W/H,sr=sw0/sh0;
+    let sw,sh,sx,sy;
+    if(sr>dr){sh=sh0;sw=sh0*dr;sx=(sw0-sw)/2;sy=0}else{sw=sw0;sh=sw0/dr;sx=0;sy=(sh0-sh)/2}
+    if(S.mirror){ctx.translate(W,0);ctx.scale(-1,1)}
+    ctx.drawImage(video,sx,sy,sw,sh,0,0,W,H);
+  }else{
+    ctx.filter='none';ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+    if(S.stream&&!S.visible.camera){
+      ctx.fillStyle='#7C8194';ctx.font='600 '+Math.max(20,W/34)+'px "Segoe UI",Tahoma,sans-serif';
+      ctx.textAlign='center';ctx.fillText('مصدر الكاميرا مخفي',W/2,H/2);
+    }
+  }
+  ctx.restore();
+  const ms=performance.now()-t0;
+  S.drawMsAvg=S.drawMsAvg?S.drawMsAvg*.92+ms*.08:ms;
+}
+let frameCount=0,fpsWindowStart=performance.now();
+function drawLoop(){
+  drawFrame();
+  frameCount++;
+  const now=performance.now();
+  if(now-fpsWindowStart>=1000){
+    S.drawFps=Math.round(frameCount*1000/(now-fpsWindowStart));
+    frameCount=0;fpsWindowStart=now;
+    $('stFps').textContent=S.stream?S.drawFps+' / '+S.fps:'—';
+    $('stCpu').textContent=S.stream?clamp(Math.round(S.drawMsAvg/(1000/Math.max(1,S.fps))*100),0,99)+'%':'—';
+  }
+  prompterTick(now);
+  requestAnimationFrame(drawLoop);
+}
+function fitStage(){
+  const box=$('previewBox'),stage=$('stage');
+  const bw=Math.max(80,box.clientWidth-16),bh=Math.max(80,box.clientHeight-16);
+  const d=canvasDims(),r=d.w/d.h;
+  let w=bw,h=w/r;if(h>bh){h=bh;w=h*r}
+  if(!S.fit){w*=S.zoom;h*=S.zoom}
+  canvas.style.width=Math.round(w)+'px';
+  canvas.style.height=Math.round(h)+'px';
+  stage.style.width=Math.round(w)+'px';
+  stage.style.height=Math.round(h)+'px';
+  $('zoomPct').textContent=S.fit?'100%':Math.round(S.zoom*100)+'%';
+}
+new ResizeObserver(()=>fitStage()).observe($('previewBox'));
+$('zoomFit').onclick=()=>{S.fit=true;S.zoom=1;fitStage()};
+$('zoomIn').onclick=()=>{S.fit=false;S.zoom=clamp((S.zoom||1)*1.2,.25,4);fitStage()};
+$('zoomOut').onclick=()=>{S.fit=false;S.zoom=clamp((S.zoom||1)/1.2,.25,4);fitStage()};
+
+/* ===== مناطق الأمان ===== */
+function renderSafezone(){
+  const z=$('safezone');
+  const on=S.visible.safe&&S.safe!=='off';
+  z.classList.toggle('on',on);
+  if(!on){z.innerHTML='';return}
+  let html='<div class="thirds"></div><div class="frame"></div>';
+  if(S.safe==='tiktok'){
+    html+='<div class="shade" style="right:0;top:34%;width:15%;height:48%"><span>أزرار تيك توك</span></div>'
+        +'<div class="shade" style="left:0;right:0;bottom:0;height:19%"><span>الوصف والتعليقات</span></div>'
+        +'<div class="shade" style="left:0;right:0;top:0;height:8%"><span>الأعلى</span></div>';
+  }else if(S.safe==='youtube'){
+    html+='<div class="shade" style="left:0;right:0;bottom:0;height:11%"><span>شريط التقدم والعنوان</span></div>'
+        +'<div class="shade" style="right:0;bottom:11%;width:11%;height:34%"><span>الأزرار</span></div>';
+  }
+  z.innerHTML=html;
+}
+
+/* ===== الملقّن ===== */
+function renderPrompter(){
+  $('prompter').classList.toggle('on',S.visible.prompter);
+  const t=$('prompterTxt');
+  t.textContent=S.prompter.text||'اكتب نص الملقّن من خصائص مصدر «الملقّن».';
+  t.style.fontSize=S.prompter.size+'px';
+  t.style.transform='translateY('+(-S.prompter.offset)+'px)';
+}
+function prompterTick(now){
+  if(!S.visible.prompter||!S.prompter.playing){S.prompter.last=now;return}
+  const dt=Math.min(100,now-(S.prompter.last||now))/1000;
+  S.prompter.last=now;
+  S.prompter.offset+=S.prompter.speed*dt;
+  const t=$('prompterTxt'),box=$('prompter');
+  if(S.prompter.offset>t.scrollHeight-box.clientHeight*.4){
+    S.prompter.playing=false;toast('انتهى نص الملقّن');
+  }
+  t.style.transform='translateY('+(-S.prompter.offset)+'px)';
+}
+
+/* ===== المشاهد والمصادر ===== */
+const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYEOFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.9A16.6 16.6 0 0 0 2 12s3.5 7 10 7c1.5 0 2.9-.4 4.1-1"/></svg>';
+const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const UNLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1.3"/></svg>';
+
+function renderScenes(){
+  const list=$('sceneList');list.innerHTML='';
+  S.scenes.forEach(sc=>{
+    const d=document.createElement('div');
+    d.className='listitem'+(sc.id===S.activeScene?' sel':'');
+    d.innerHTML='<span class="nm">'+esc(sc.name)+'<span class="sub">مقاس '+esc(sc.aspect)+'</span></span>';
+    d.onclick=()=>applyScene(sc.id);
+    d.ondblclick=()=>renameScene(sc.id);
+    list.appendChild(d);
+  });
+  const cur=S.scenes.find(s=>s.id===S.activeScene);
+  $('titleScene').textContent=cur?cur.name:'مشهد';
+}
+function applyScene(id){
+  const sc=S.scenes.find(s=>s.id===id);if(!sc)return;
+  if(S.rec.on&&sc.aspect!==S.aspect){toast('لا يمكن تغيير المقاس أثناء التسجيل');return}
+  const stage=$('stage');
+  const doApply=()=>{
+    S.activeScene=id;S.aspect=sc.aspect;
+    if(sc.aspect==='9:16'&&S.safe==='off'){S.safe='tiktok';$('safeSel').value='tiktok'}
+    renderScenes();resizeCanvas();renderSafezone();
+    logEvent('scene -> '+sc.name+' ('+sc.aspect+')');
+  };
+  if(S.transition.type==='cut'||S.transition.ms<=0||id===S.activeScene){doApply();return}
+  stage.style.transitionDuration=S.transition.ms+'ms';
+  if(S.transition.type==='slide'){stage.style.transform='translateX(14px)';stage.style.opacity='.25'}
+  else stage.style.opacity='0';
+  setTimeout(()=>{doApply();stage.style.transform='';stage.style.opacity='1'},S.transition.ms);
+}
+function renderSources(){
+  const list=$('sourceList');list.innerHTML='';
+  S.sources.forEach(src=>{
+    const d=document.createElement('div');
+    d.className='listitem'+(src.id===S.sourceSel?' sel':'');
+    const sub=src.id==='camera'?camLabel():src.id==='mic'?micLabel():src.sub;
+    d.innerHTML='<span class="nm">'+esc(src.name)+'<span class="sub">'+esc(sub)+'</span></span>';
+    const eye=document.createElement('button');
+    eye.className='iconbtn'+(S.visible[src.id]?'':' off');
+    eye.innerHTML=S.visible[src.id]?EYE:EYEOFF;
+    eye.title=S.visible[src.id]?'إخفاء':'إظهار';
+    eye.setAttribute('aria-label',(S.visible[src.id]?'إخفاء ':'إظهار ')+src.name);
+    eye.onclick=e=>{e.stopPropagation();toggleSourceVisible(src.id)};
+    const lock=document.createElement('button');
+    lock.className='iconbtn'+(S.locked[src.id]?'':' off');
+    lock.innerHTML=S.locked[src.id]?LOCK:UNLOCK;
+    lock.title=S.locked[src.id]?'مقفل':'غير مقفل';
+    lock.setAttribute('aria-label','قفل '+src.name);
+    lock.onclick=e=>{e.stopPropagation();S.locked[src.id]=!S.locked[src.id];renderSources()};
+    d.appendChild(eye);d.appendChild(lock);
+    d.onclick=()=>{S.sourceSel=src.id;renderSources()};
+    d.ondblclick=()=>openSourceProps(src.id);
+    list.appendChild(d);
+  });
+}
+function toggleSourceVisible(id){
+  if(S.locked[id]){toast('المصدر مقفل. افتح القفل أولًا.');return}
+  S.visible[id]=!S.visible[id];
+  if(id==='mic'){S.muted=!S.visible.mic;applyGain();syncMuteBtn()}
+  if(id==='safe'&&S.visible.safe&&S.safe==='off'){S.safe='thirds';$('safeSel').value='thirds'}
+  if(id==='safe'&&!S.visible.safe){/* keep type */}
+  renderSources();renderSafezone();renderPrompter();drawFrame();
+}
+function camLabel(){
+  const c=S.cams.find(x=>x.deviceId===S.camId);
+  return c&&c.label?c.label:(S.stream?'كاميرا متصلة':'لم تُشغَّل بعد');
+}
+function micLabel(){
+  const m=S.mics.find(x=>x.deviceId===S.micId);
+  return m&&m.label?m.label:(S.stream?'مايك متصل':'لم يُشغَّل بعد');
+}
+
+/* ===== الأجهزة: كاميرا ويب/خارجية + مايك خارجي ===== */
+async function refreshDevices(){
+  try{
+    const devs=await navigator.mediaDevices.enumerateDevices();
+    S.cams=devs.filter(d=>d.kind==='videoinput');
+    S.mics=devs.filter(d=>d.kind==='audioinput');
+  }catch(e){S.cams=[];S.mics=[]}
+  renderSources();
+}
+function videoConstraints(exact){
+  const long=S.res>=2160?3840:S.res>=1440?2560:S.res>=1080?1920:1280;
+  const short=Math.round(long*9/16);
+  const v={width:{ideal:long},height:{ideal:short},frameRate:{ideal:S.fps,max:Math.max(S.fps,30)}};
+  if(S.camId)v.deviceId=exact?{exact:S.camId}:{ideal:S.camId};
+  return v;
+}
+function audioConstraints(exact){
+  const a={echoCancellation:S.proc.echo,noiseSuppression:S.proc.noise,autoGainControl:S.proc.agc,
+           sampleRate:{ideal:48000}};
+  if(S.micId)a.deviceId=exact?{exact:S.micId}:{ideal:S.micId};
+  return a;
+}
+let startingDevices=false;
+async function startDevices(reason){
+  if(startingDevices)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    showNoSignal('المتصفح لا يدعم الكاميرا','افتح الموقع في Chrome أو Edge حديث، وعبر رابط HTTPS أو localhost.');
+    return;
+  }
+  startingDevices=true;
+  const old=S.stream;
+  try{
+    let stream;
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({video:videoConstraints(true),audio:audioConstraints(true)});
+    }catch(e1){
+      logEvent('getUserMedia exact failed: '+e1.name+' — retrying loose');
+      stream=await navigator.mediaDevices.getUserMedia({video:videoConstraints(false),audio:audioConstraints(false)});
+    }
+    S.stream=stream;
+    const vt=stream.getVideoTracks()[0],at=stream.getAudioTracks()[0];
+    if(vt){const st=vt.getSettings();S.camId=st.deviceId||S.camId;
+      S.actualCam={w:st.width||0,h:st.height||0,fps:st.frameRate||0};}
+    if(at){const st=at.getSettings();S.micId=st.deviceId||S.micId;}
+    video.srcObject=stream;
+    await video.play().catch(()=>{});
+    if(old&&old!==stream)old.getTracks().forEach(t=>t.stop());
+    setupAudioGraph(stream);
+    watchTracks(vt,at);
+    $('nosignal').classList.remove('on');
+    await refreshDevices();
+    updateDeviceLabels();updateInfo();drawFrame();
+    logEvent('devices started ('+(reason||'manual')+') cam='+camLabel()+' mic='+micLabel()+
+      (S.actualCam?' actual='+S.actualCam.w+'x'+S.actualCam.h+'@'+Math.round(S.actualCam.fps):''));
+    if(S.actualCam&&S.actualCam.fps&&S.actualCam.fps<S.fps-2)
+      toast('الكاميرا أعطت '+Math.round(S.actualCam.fps)+' إطارًا فعليًا بدل '+S.fps+' المطلوبة',4200);
+  }catch(e){
+    logEvent('getUserMedia failed: '+e.name+' '+e.message);
+    if(!S.stream){
+      const denied=e.name==='NotAllowedError'||e.name==='SecurityError';
+      showNoSignal(denied?'تم رفض إذن الكاميرا والمايك':'تعذّر تشغيل الكاميرا أو المايك',
+        denied?'اسمح بالكاميرا والمايك من أيقونة القفل بجانب رابط الموقع، ثم اضغط تشغيل من جديد.'
+              :'تأكد أن الكاميرا ومستقبِل المايك موصولان، وأغلق أي برنامج يستخدمهما (مثل OBS)، ثم حاول من جديد. ('+e.name+')');
+    }else{
+      toast('تعذّر تبديل الجهاز، وبقي الجهاز السابق يعمل. ('+e.name+')',4600);
+    }
+  }finally{startingDevices=false}
+}
+function showNoSignal(title,msg){
+  $('nosignalTitle').textContent=title;
+  $('nosignalMsg').textContent=msg;
+  $('nosignal').classList.add('on');
+}
+function watchTracks(vt,at){
+  if(vt){
+    vt.onended=()=>{logEvent('camera track ended');raiseAlarm('انقطعت الكاميرا! تحقق من الوصلة.');updateDeviceLabels()};
+    vt.onmute=()=>{logEvent('camera track muted');if(S.rec.on)raiseAlarm('توقفت صورة الكاميرا مؤقتًا!')};
+    vt.onunmute=()=>{logEvent('camera track unmuted');clearAlarmIfQuiet()};
+  }
+  if(at){
+    at.onended=()=>{logEvent('mic track ended');raiseAlarm('انقطع المايك! التسجيل مستمر بلا صوت — تحقق من مستقبِل DJI.');updateDeviceLabels()};
+    at.onmute=()=>{logEvent('mic track muted');if(S.rec.on)raiseAlarm('المايك توقف عن إرسال الصوت!')};
+    at.onunmute=()=>{logEvent('mic track unmuted');clearAlarmIfQuiet()};
+  }
+}
+function updateDeviceLabels(){
+  $('micName').textContent='Mic/Aux — '+micLabel();
+  const micOk=!!(S.stream&&S.stream.getAudioTracks()[0]&&S.stream.getAudioTracks()[0].readyState==='live');
+  $('stMic').className='st'+(micOk?' ok':'');
+  $('stMicTxt').textContent='المايك: '+(micOk?micLabel():'غير متصل');
+  renderSources();
+}
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange',async()=>{
+    logEvent('devicechange');
+    await refreshDevices();
+    const micGone=S.micId&&S.mics.length&&!S.mics.some(m=>m.deviceId===S.micId);
+    const camGone=S.camId&&S.cams.length&&!S.cams.some(c=>c.deviceId===S.camId);
+    if(S.rec.on&&(micGone||camGone))
+      raiseAlarm((micGone?'اختفى المايك من الأجهزة! ':'')+(camGone?'اختفت الكاميرا من الأجهزة!':''));
+    else if(micGone||camGone)
+      toast('تغيّرت الأجهزة الموصولة. راجع اختيار الكاميرا والمايك في الخصائص.',4200);
+  });
+}
+
+/* ===== الصوت: مقياس، بوابة، إنذار صمت ===== */
+function setupAudioGraph(stream){
+  try{
+    if(!S.audioCtx)S.audioCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000});
+    const ac=S.audioCtx;
+    if(ac.state==='suspended')ac.resume().catch(()=>{});
+    if(S.audioSrc){try{S.audioSrc.disconnect()}catch(e){}}
+    const audioOnly=new MediaStream(stream.getAudioTracks());
+    S.audioSrc=ac.createMediaStreamSource(audioOnly);
+    S.analyser=ac.createAnalyser();S.analyser.fftSize=2048;
+    S.gainNode=ac.createGain();S.recDest=ac.createMediaStreamDestination();
+    S.monitorGain=ac.createGain();S.monitorGain.gain.value=S.monitor?1:0;
+    S.audioSrc.connect(S.analyser);
+    S.audioSrc.connect(S.gainNode);
+    S.gainNode.connect(S.recDest);
+    S.gainNode.connect(S.monitorGain);
+    S.monitorGain.connect(ac.destination);
+    applyGain();
+  }catch(e){logEvent('audio graph failed: '+e.message)}
+}
+function applyGain(){
+  if(S.gainNode)S.gainNode.gain.value=S.muted?0:S.gain;
+  if(S.monitorGain)S.monitorGain.gain.value=S.monitor&&!S.muted?1:0;
+}
+const levelBuf=new Float32Array(2048);
+function meterTick(){
+  let db=-60;
+  if(S.analyser&&S.stream){
+    S.analyser.getFloatTimeDomainData(levelBuf);
+    let peak=0,sum=0;
+    for(let i=0;i<levelBuf.length;i++){const v=Math.abs(levelBuf[i]);if(v>peak)peak=v;sum+=levelBuf[i]*levelBuf[i]}
+    const rms=Math.sqrt(sum/levelBuf.length);
+    db=peak>0?Math.max(-60,20*Math.log10(peak)):-60;
+    S.level.rmsDb=rms>0?Math.max(-60,20*Math.log10(rms)):-60;
+  }
+  S.level.db=db;
+  const now=performance.now();
+  if(db>S.level.peak||now-S.level.peakAt>1600){S.level.peak=db;S.level.peakAt=now}
+  const above=db>S.gateDb&&!S.muted;
+  if(above)S.level.lastVoice=now;
+  S.level.above=above;
+  const pct=clamp((db+60)/60*100,0,100);
+  $('meterCover').style.width=(100-pct)+'%';
+  $('meterPeak').style.left=clamp((S.level.peak+60)/60*100,0,100)+'%';
+  $('dbRead').textContent=(db<=-59.5?'−∞':db.toFixed(1))+' dB';
+  const vs=$('voiceState');
+  if(!S.stream){vs.className='voicestate';vs.querySelector('span').textContent='بانتظار تشغيل المايك…'}
+  else if(S.muted){vs.className='voicestate bad';vs.querySelector('span').textContent='المايك مكتوم — لن يُسجَّل صوت'}
+  else if(above){vs.className='voicestate ok';vs.querySelector('span').textContent='الصوت يصل ✓ تكلّم وسيتحرك المقياس'}
+  else if(now-S.level.lastVoice<6000){vs.className='voicestate ok';vs.querySelector('span').textContent='الصوت وصل قبل قليل ✓'}
+  else{vs.className='voicestate bad';vs.querySelector('span').textContent='لا يصل صوت الآن — تكلّم للاختبار أو راجع المايك'}
+  requestAnimationFrame(meterTick);
+}
+function raiseAlarm(msg){
+  const a=$('alarm');a.textContent='⚠ '+msg;a.classList.add('on');
+  S.rec.alarmOn=true;logEvent('ALARM: '+msg);
+  if(navigator.vibrate)navigator.vibrate([200,100,200]);
+}
+function clearAlarmIfQuiet(){
+  if(!S.rec.on||performance.now()-S.level.lastVoice<S.silenceSec*1000){
+    $('alarm').classList.remove('on');S.rec.alarmOn=false;S.rec.alarmLogged=false;
+  }
+}
+function syncMuteBtn(){
+  $('btnMute').textContent=S.muted?'🔇':'🔊';
+  $('btnMute').classList.toggle('sel',S.muted);
+}
+$('btnMute').onclick=()=>{
+  S.muted=!S.muted;S.visible.mic=!S.muted;applyGain();syncMuteBtn();renderSources();
+  if(S.muted&&S.rec.on)raiseAlarm('كتمتَ المايك أثناء التسجيل!');
+};
+$('gainSlider').oninput=e=>{S.gain=e.target.value/100;applyGain()};
+$('btnMonitor').onclick=()=>{
+  S.monitor=!S.monitor;applyGain();
+  $('btnMonitor').classList.toggle('sel',S.monitor);
+  if(S.monitor)toast('مراقبة الصوت تعمل. استخدم سماعة حتى لا يحدث صدى أو صفير.',4200);
+};
+
+/* ===== التخزين المحلي (مكتبة + أجزاء التسجيل + استرداد) ===== */
+let dbPromise=null;
+function openDb(){
+  if(dbPromise)return dbPromise;
+  dbPromise=new Promise((resolve,reject)=>{
+    if(!window.indexedDB){reject(new Error('IndexedDB غير متاح'));return}
+    const req=indexedDB.open('external-camera-recorder',1);
+    req.onupgradeneeded=()=>{
+      const db=req.result;
+      db.createObjectStore('recordings',{keyPath:'id'});
+      const ch=db.createObjectStore('chunks',{keyPath:'key'});
+      ch.createIndex('sessionId','sessionId');
+      db.createObjectStore('sessions',{keyPath:'id'});
+    };
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+  return dbPromise;
+}
+async function idb(store,mode,fn){
+  const db=await openDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(store,mode);
+    const req=fn(tx.objectStore(store));
+    tx.oncomplete=()=>resolve(req?req.result:undefined);
+    tx.onerror=()=>reject(tx.error);
+    tx.onabort=()=>reject(tx.error||new Error('أُلغيت عملية التخزين'));
+  });
+}
+const idbPut=(s,v)=>idb(s,'readwrite',o=>o.put(v));
+const idbGet=(s,k)=>idb(s,'readonly',o=>o.get(k));
+const idbAll=s=>idb(s,'readonly',o=>o.getAll());
+const idbDel=(s,k)=>idb(s,'readwrite',o=>o.delete(k));
+async function chunksOf(sessionId){
+  const db=await openDb();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('chunks','readonly');
+    const req=tx.objectStore('chunks').index('sessionId').getAll(sessionId);
+    req.onsuccess=()=>resolve((req.result||[]).sort((a,b)=>a.seq-b.seq));
+    req.onerror=()=>reject(req.error);
+  });
+}
+async function deleteChunks(sessionId){
+  const rows=await chunksOf(sessionId);
+  for(const r of rows)await idbDel('chunks',r.key);
+}
+async function checkRecovery(){
+  try{
+    const sessions=await idbAll('sessions');
+    const broken=(sessions||[]).filter(s=>s.status==='recording');
+    for(const s of broken){
+      const rows=await chunksOf(s.id);
+      const bytes=rows.reduce((a,r)=>a+(r.blob?r.blob.size:0),0);
+      if(rows.length&&bytes>0){
+        logEvent('found interrupted session '+s.fileName+' '+fmtBytes(bytes));
+        openModal('وجدنا تسجيلًا لم يكتمل',
+          '<p>يوجد تسجيل توقف فجأة (إغلاق أو انقطاع) وما زالت أجزاؤه محفوظة في هذا المتصفح:</p>'
+          +'<div class="note"><b>'+esc(s.fileName)+'</b><br>الحجم المحفوظ: <span class="num">'+fmtBytes(bytes)+'</span>'
+          +'<br>بدأ: '+esc(new Date(s.startedAt).toLocaleString('ar'))+'</div>'
+          +'<p class="dim">يمكنك استرداده الآن وتنزيله، أو حذفه.</p>',
+          [{label:'استرداد وتنزيل',primary:true,fn:async()=>{
+              const blob=new Blob(rows.map(r=>r.blob),{type:s.mime||'video/webm'});
+              await idbPut('recordings',{id:'rec'+Date.now(),name:s.fileName,blob:blob,size:blob.size,
+                duration:s.duration||0,createdAt:s.startedAt,dims:s.dims||'',where:'library'});
+              await deleteChunks(s.id);await idbDel('sessions',s.id);
+              downloadBlob(blob,s.fileName);closeModal();toast('تم استرداد التسجيل وتنزيله');
+            }},
+           {label:'حذف',danger:true,fn:async()=>{await deleteChunks(s.id);await idbDel('sessions',s.id);closeModal()}},
+           {label:'لاحقًا',fn:closeModal}]);
+        return;
+      }
+      await idbDel('sessions',s.id);
+    }
+  }catch(e){logEvent('recovery check failed: '+e.message)}
+}
+function downloadBlob(blob,name){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+
+/* ===== التسجيل الطويل ===== */
+function pickMime(){
+  const mp4=['video/mp4;codecs="avc1.640028,mp4a.40.2"','video/mp4;codecs=avc1,mp4a.40.2','video/mp4'];
+  const webm=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  const list=S.format==='mp4'?mp4.concat(webm):S.format==='webm'?webm.concat(mp4):mp4.concat(webm);
+  for(const m of list)if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;
+  return '';
+}
+function extOf(mime){return mime&&mime.indexOf('mp4')>=0?'mp4':'webm'}
+function recElapsed(){
+  if(!S.rec.on)return 0;
+  const end=S.rec.paused?S.rec.pauseAt:performance.now();
+  return Math.max(0,(end-S.rec.startedAt-S.rec.pausedMs)/1000);
+}
+async function voiceGate(){
+  if(S.muted)return {ok:false,reason:'muted'};
+  if(performance.now()-S.level.lastVoice<5000)return {ok:true};
+  return new Promise(resolve=>{
+    let done=false;
+    const finish=v=>{if(done)return;done=true;clearInterval(iv);closeModal();resolve(v)};
+    openModal('اختبار الصوت قبل التسجيل',
+      '<p><b>تكلّم الآن</b> بصوتك الطبيعي. لن يبدأ التسجيل حتى يصل صوتك فعلًا من المايك المختار:</p>'
+      +'<div class="note">المايك المختار: <b>'+esc(micLabel())+'</b><br>'
+      +'إذا كان مستقبِل DJI موصولًا فابحث عن اسم مثل <span class="num">Wireless Mic Rx</span> في خصائص المايك.</div>'
+      +'<div class="meterwrap"><div class="meterfill"></div><div class="metercover" id="gateCover"></div></div>'
+      +'<p class="dim" id="gateMsg">بانتظار صوتك… (حتى 8 ثوانٍ)</p>',
+      [{label:'إلغاء',fn:()=>finish({ok:false,reason:'cancel'})},
+       {label:'تسجيل بدون صوت عمدًا',danger:true,fn:()=>finish({ok:true,silent:true})}]);
+    const t0=performance.now();
+    const iv=setInterval(()=>{
+      const cover=$('gateCover');
+      if(cover)cover.style.width=(100-clamp((S.level.db+60)/60*100,0,100))+'%';
+      if(performance.now()-S.level.lastVoice<600){finish({ok:true});return}
+      if(performance.now()-t0>8000){
+        clearInterval(iv);
+        const m=$('gateMsg');
+        if(m)m.innerHTML='<b style="color:#ffc9cb">لم يصل أي صوت.</b> تحقق: مستقبِل DJI موصول ومشغَّل؟ المرسل مشغَّل وغير مكتوم؟ المايك المختار هو الصحيح؟ ثم أعد المحاولة.';
+        logEvent('voice gate blocked recording: no audio');
+      }
+    },120);
+  });
+}
+async function runCountdown(){
+  const n=S.countdown;
+  if(!n)return true;
+  const box=$('countdown'),num=$('countdownNum');
+  box.classList.add('on');
+  for(let i=n;i>=1;i--){
+    num.textContent=i;
+    await new Promise(r=>setTimeout(r,1000));
+    if(!S.rec.starting){box.classList.remove('on');return false}
+  }
+  box.classList.remove('on');
+  return true;
+}
+async function startRecording(){
+  if(S.rec.on||S.rec.starting)return;
+  if(!S.stream){toast('شغّل الكاميرا والمايك أولًا');await startDevices('record');if(!S.stream)return}
+  const vt=S.stream.getVideoTracks()[0],at=S.stream.getAudioTracks()[0];
+  if(!vt||vt.readyState!=='live'){toast('الكاميرا غير متصلة. راجع الخصائص.',4200);return}
+  if(!at||at.readyState!=='live'){toast('المايك غير متصل. لن نبدأ تسجيلًا بلا صوت.',4600);return}
+  if(!window.MediaRecorder){toast('هذا المتصفح لا يدعم التسجيل. استخدم Chrome أو Edge.',5200);return}
+  S.rec.starting=true;
+  try{
+    const gate=await voiceGate();
+    if(!gate.ok){
+      if(gate.reason==='muted')toast('المايك مكتوم. ألغِ الكتم ثم تكلّم للاختبار.',4600);
+      return;
+    }
+    if(gate.silent)logEvent('recording started with silent override');
+    const mime=pickMime(),ext=extOf(mime);
+    const fileName=(S.prefix||'تسجيل')+'_'+stamp()+'.'+ext;
+    S.rec.mime=mime;S.rec.fileName=fileName;S.rec.bytes=0;S.rec.seq=0;
+    S.rec.mode='library';S.rec.writable=null;S.rec.queue=Promise.resolve();
+    if(S.dest==='file'&&window.showSaveFilePicker){
+      let handle;
+      try{
+        handle=await window.showSaveFilePicker({
+          suggestedName:fileName,
+          types:[{description:'ملف فيديو',accept:{[ext==='mp4'?'video/mp4':'video/webm']:['.'+ext]}}]
+        });
+      }catch(e){
+        if(e.name==='AbortError'){toast('أُلغي اختيار ملف الحفظ');return}
+        throw e;
+      }
+      S.rec.fileName=handle.name||fileName;
+      S.rec.writable=await handle.createWritable();
+      S.rec.mode='file';
+    }else{
+      S.rec.sessionId='sess'+Date.now();
+      const d=canvasDims();
+      await idbPut('sessions',{id:S.rec.sessionId,status:'recording',fileName:fileName,mime:mime,
+        startedAt:Date.now(),dims:d.w+'×'+d.h});
+      if(S.dest==='file')toast('هذا المتصفح لا يدعم الكتابة المباشرة في ملف؛ سيُحفظ في مكتبة المتصفح أثناء التسجيل ثم تنزّله.',5600);
+    }
+    if(!(await runCountdown()))return;
+    const canvasStream=canvas.captureStream(S.fps);
+    const tracks=[canvasStream.getVideoTracks()[0]];
+    if(S.recDest)tracks.push(S.recDest.stream.getAudioTracks()[0]);
+    else tracks.push(at);
+    const recStream=new MediaStream(tracks.filter(Boolean));
+    const recorder=new MediaRecorder(recStream,{
+      mimeType:mime||undefined,
+      videoBitsPerSecond:Math.round(autoBitrateMbps()*1000000),
+      audioBitsPerSecond:192000
+    });
+    S.rec.recorder=recorder;
+    recorder.ondataavailable=e=>{
+      if(!e.data||!e.data.size)return;
+      S.rec.bytes+=e.data.size;
+      const chunk=e.data;
+      if(S.rec.mode==='file'&&S.rec.writable){
+        S.rec.queue=S.rec.queue.then(()=>S.rec.writable.write(chunk)).catch(err=>{
+          logEvent('file write failed: '+err.message);
+          raiseAlarm('فشلت الكتابة في الملف! قد يكون القرص ممتلئًا.');
+        });
+      }else{
+        const seq=S.rec.seq++,sid=S.rec.sessionId;
+        S.rec.queue=S.rec.queue.then(()=>idbPut('chunks',{
+          key:sid+':'+String(seq).padStart(8,'0'),sessionId:sid,seq:seq,blob:chunk
+        })).catch(err=>{
+          logEvent('chunk store failed: '+err.message);
+          raiseAlarm('فشل الحفظ المحلي! قد تكون مساحة المتصفح ممتلئة.');
+        });
+      }
+    };
+    recorder.onerror=e=>{logEvent('recorder error: '+(e.error?e.error.message:e));raiseAlarm('حدث خطأ في التسجيل!')};
+    recorder.start(1000);
+    S.rec.on=true;S.rec.paused=false;S.rec.startedAt=performance.now();
+    S.rec.pausedMs=0;S.rec.alarmLogged=false;
+    S.level.lastVoice=performance.now();
+    syncRecUi();
+    logEvent('recording started '+S.rec.fileName+' mode='+S.rec.mode+' mime='+mime+
+      ' '+canvas.width+'x'+canvas.height+'@'+S.fps+' '+autoBitrateMbps()+'Mbps');
+    toast(S.rec.mode==='file'
+      ?'بدأ التسجيل ويُكتب مباشرة في: '+S.rec.fileName
+      :'بدأ التسجيل ويُحفظ في مكتبة المتصفح أثناء التصوير',4200);
+    try{S.wakeLock=await navigator.wakeLock.request('screen')}catch(e){}
+  }catch(e){
+    logEvent('start recording failed: '+e.name+' '+e.message);
+    toast('تعذّر بدء التسجيل: '+e.message,5200);
+    if(S.rec.writable){try{await S.rec.writable.abort()}catch(_){}S.rec.writable=null}
+  }finally{S.rec.starting=false}
+}
+async function stopRecording(){
+  if(!S.rec.on||!S.rec.recorder)return;
+  const recorder=S.rec.recorder,duration=recElapsed();
+  const stopped=new Promise(r=>{recorder.onstop=r});
+  try{recorder.stop()}catch(e){}
+  await stopped;
+  await S.rec.queue.catch(()=>{});
+  S.rec.on=false;S.rec.paused=false;S.rec.recorder=null;
+  $('alarm').classList.remove('on');S.rec.alarmOn=false;
+  if(S.wakeLock){try{await S.wakeLock.release()}catch(e){}S.wakeLock=null}
+  const d=canvasDims();
+  let blob=null;
+  try{
+    if(S.rec.mode==='file'&&S.rec.writable){
+      await S.rec.writable.close();S.rec.writable=null;
+      await idbPut('recordings',{id:'rec'+Date.now(),name:S.rec.fileName,size:S.rec.bytes,
+        duration:duration,createdAt:Date.now(),dims:d.w+'×'+d.h,where:'file'});
+    }else{
+      const rows=await chunksOf(S.rec.sessionId);
+      blob=new Blob(rows.map(r=>r.blob),{type:S.rec.mime||'video/webm'});
+      await idbPut('recordings',{id:'rec'+Date.now(),name:S.rec.fileName,blob:blob,size:blob.size,
+        duration:duration,createdAt:Date.now(),dims:d.w+'×'+d.h,where:'library'});
+      await deleteChunks(S.rec.sessionId);
+      await idbDel('sessions',S.rec.sessionId);
+    }
+  }catch(e){
+    logEvent('finalize failed: '+e.message);
+    toast('انتهى التسجيل لكن تعذّر إتمام الحفظ: '+e.message,6000);
+  }
+  logEvent('recording stopped '+S.rec.fileName+' '+fmtTime(duration)+' '+fmtBytes(S.rec.bytes));
+  syncRecUi();
+  openModal('انتهى التسجيل',
+    '<div class="note"><b>'+esc(S.rec.fileName)+'</b><br>'
+    +'المدة: <span class="num">'+fmtTime(duration)+'</span> · الحجم: <span class="num">'+fmtBytes(S.rec.bytes)+'</span>'
+    +' · المقاس: <span class="num">'+d.w+'×'+d.h+'</span><br>'
+    +(S.rec.mode==='file'?'محفوظ في الملف الذي اخترته على جهازك.':'محفوظ في مكتبة هذا المتصفح. نزّله الآن ليبقى عندك في ملفاتك.')
+    +'</div>'
+    +(blob?'<p class="dim">شغّله هنا للتأكد من الصوت قبل أي تسجيل طويل.</p>':''),
+    (blob?[{label:'تشغيل والتحقق من الصوت',primary:true,fn:()=>playBlob(blob,S.rec.fileName)},
+           {label:'تنزيل',fn:()=>downloadBlob(blob,S.rec.fileName)}]:[])
+    .concat([{label:'مكتبة التسجيلات',fn:openLibrary},{label:'إغلاق',fn:closeModal}]));
+}
+function togglePause(){
+  if(!S.rec.on||!S.rec.recorder)return;
+  if(S.rec.paused){
+    S.rec.recorder.resume();
+    S.rec.pausedMs+=performance.now()-S.rec.pauseAt;
+    S.rec.paused=false;S.level.lastVoice=performance.now();
+    logEvent('recording resumed');
+  }else{
+    S.rec.recorder.pause();
+    S.rec.pauseAt=performance.now();S.rec.paused=true;
+    logEvent('recording paused');
+  }
+  syncRecUi();
+}
+function syncRecUi(){
+  const on=S.rec.on;
+  $('btnRecord').classList.toggle('recording',on);
+  $('btnRecordTxt').textContent=on?'إيقاف التسجيل':'بدء التسجيل';
+  $('btnPause').disabled=!on;
+  $('btnPause').textContent=S.rec.paused?'استئناف':'إيقاف مؤقت';
+  $('recBadge').classList.toggle('on',on);
+  $('recBadge').classList.toggle('paused',S.rec.paused);
+  $('stRec').className='st'+(on?' live':'');
+  if(!on){$('stRecTime').textContent='00:00:00';$('stBytes').textContent='0 MB'}
+}
+setInterval(()=>{
+  const now=new Date();
+  $('titleClock').textContent=pad2(now.getHours())+':'+pad2(now.getMinutes())+':'+pad2(now.getSeconds());
+  if(!S.rec.on)return;
+  const t=fmtTime(recElapsed());
+  $('stRecTime').textContent=t;
+  $('recBadgeTxt').textContent=(S.rec.paused?'PAUSED ':'REC ')+t;
+  $('stBytes').textContent=fmtBytes(S.rec.bytes);
+  if(!S.rec.paused){
+    const silentFor=(performance.now()-S.level.lastVoice)/1000;
+    if(silentFor>S.silenceSec&&recElapsed()>S.silenceSec){
+      const a=$('alarm');
+      a.textContent='⚠ لا يصل صوت منذ '+Math.floor(silentFor)+' ثانية! تحقق من مايك DJI والمستقبِل.';
+      a.classList.add('on');
+      if(!S.rec.alarmLogged){S.rec.alarmLogged=true;logEvent('ALARM: silence during recording');
+        if(navigator.vibrate)navigator.vibrate([200,100,200]);}
+      S.rec.alarmOn=true;
+    }else if(S.rec.alarmOn&&silentFor<=S.silenceSec){
+      $('alarm').classList.remove('on');S.rec.alarmOn=false;S.rec.alarmLogged=false;
+      logEvent('audio is back');
+    }
+  }
+},250);
+window.addEventListener('beforeunload',e=>{
+  if(S.rec.on){e.preventDefault();e.returnValue='التسجيل يعمل الآن. إغلاق الصفحة سيوقفه.'}
+});
+function snapshot(){
+  canvas.toBlob(blob=>{
+    if(!blob){toast('تعذّر التقاط الصورة');return}
+    downloadBlob(blob,(S.prefix||'لقطة')+'_'+stamp()+'.png');
+    toast('تم تنزيل الصورة');
+  },'image/png');
+}
+function playBlob(blob,name){
+  const url=URL.createObjectURL(blob);
+  openModal(name,'<video class="player" controls autoplay playsinline src="'+url+'"></video>'
+    +'<p class="dim">اسمع صوتك وتأكد منه قبل التسجيل الطويل.</p>',
+    [{label:'تنزيل',fn:()=>downloadBlob(blob,name)},{label:'إغلاق',fn:()=>{URL.revokeObjectURL(url);closeModal()}}]);
+}
+
+/* ===== النوافذ والقوائم ===== */
+function openModal(title,bodyHtml,buttons){
+  $('modalTitle').textContent=title;
+  $('modalBody').innerHTML=bodyHtml;
+  const foot=$('modalFoot');foot.innerHTML='';
+  (buttons||[{label:'إغلاق',fn:closeModal}]).forEach(b=>{
+    const btn=document.createElement('button');
+    btn.textContent=b.label;
+    if(b.primary)btn.className='primary';
+    if(b.danger)btn.className='danger';
+    btn.onclick=b.fn;
+    foot.appendChild(btn);
+  });
+  $('modalWrap').classList.add('on');
+}
+function closeModal(){$('modalWrap').classList.remove('on')}
+$('modalClose').onclick=closeModal;
+$('modalWrap').addEventListener('click',e=>{if(e.target===$('modalWrap'))closeModal()});
+
+function openMenu(anchor,items){
+  const m=$('menu');m.innerHTML='';
+  items.forEach(it=>{
+    if(it==='-'){m.appendChild(document.createElement('hr'));return}
+    const b=document.createElement('button');
+    b.textContent=it.label;
+    b.onclick=()=>{closeMenu();it.fn()};
+    m.appendChild(b);
+  });
+  m.classList.add('on');
+  const r=anchor.getBoundingClientRect();
+  m.style.top=Math.min(r.bottom+2,innerHeight-m.offsetHeight-8)+'px';
+  m.style.left=clamp(r.left,4,innerWidth-m.offsetWidth-8)+'px';
+}
+function closeMenu(){$('menu').classList.remove('on');
+  document.querySelectorAll('.menubar button').forEach(b=>b.classList.remove('open'))}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#menu')&&!e.target.closest('.menubar'))closeMenu();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeMenu();closeModal();
+    if(S.rec.starting&&$('countdown').classList.contains('on'))S.rec.starting=false;}
+  const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if(typing)return;
+  if(e.altKey&&e.code==='KeyR'){e.preventDefault();S.rec.on?stopRecording():startRecording()}
+  else if(e.altKey&&e.code==='KeyP'){e.preventDefault();togglePause()}
+  else if(e.altKey&&e.code==='KeyS'){e.preventDefault();snapshot()}
+  else if(e.altKey&&e.code==='KeyT'){e.preventDefault();togglePrompter()}
+});
+
+function deviceOptions(list,current,fallback){
+  if(!list.length)return '<option value="">'+esc(fallback)+'</option>';
+  return list.map((d,i)=>'<option value="'+esc(d.deviceId)+'"'+(d.deviceId===current?' selected':'')+'>'
+    +esc(d.label||(fallback+' '+(i+1)))+'</option>').join('');
+}
+function videoSettingsHtml(idp){
+  return '<div class="grid2">'
+    +'<label>المقاس<select id="'+idp+'Aspect">'
+    +['16:9','9:16','1:1','4:5'].map(a=>'<option value="'+a+'"'+(S.aspect===a?' selected':'')+'>'
+      +({'16:9':'يوتيوب أفقي 16:9','9:16':'تيك توك عمودي 9:16','1:1':'مربع 1:1','4:5':'عمودي 4:5'}[a])+'</option>').join('')
+    +'</select></label>'
+    +'<label>الدقة<select id="'+idp+'Res">'
+    +[[720,'720p'],[1080,'1080p'],[1440,'2K (1440)'],[2160,'4K (2160)']]
+      .map(r=>'<option value="'+r[0]+'"'+(S.res===r[0]?' selected':'')+'>'+r[1]+'</option>').join('')
+    +'</select></label>'
+    +'<label>الإطارات FPS<select id="'+idp+'Fps">'
+    +[24,30,60,120].map(f=>'<option value="'+f+'"'+(S.fps===f?' selected':'')+'>'+f+'</option>').join('')
+    +'</select></label>'
+    +'<label>الكاميرا<select id="'+idp+'Cam">'+deviceOptions(S.cams,S.camId,'كاميرا')+'</select></label>'
+    +'</div>'
+    +'<label class="row"><input type="checkbox" id="'+idp+'Mirror"'+(S.mirror?' checked':'')+'> عكس الصورة أفقيًا (مرآة)</label>'
+    +'<div class="note">الإخراج الحالي: <b class="num" id="'+idp+'Out"></b> · الحجم التقريبي: <b class="num" id="'+idp+'Size"></b> في الساعة.'
+    +'<br>الفعلي من الكاميرا يظهر أسفل المعاينة؛ إذا كانت الكاميرا أضعف من المطلوب سيُعرض ما أعطته فعلًا.</div>';
+}
+function bindVideoSettings(idp){
+  const upd=()=>{
+    const d=canvasDims();
+    const o=$(idp+'Out'),sz=$(idp+'Size');
+    if(o)o.textContent=d.w+'×'+d.h+' @'+S.fps;
+    if(sz)sz.textContent='≈'+(autoBitrateMbps()*3600/8/1024).toFixed(1)+' GB';
+  };
+  upd();
+  $(idp+'Aspect').onchange=e=>{
+    if(S.rec.on){toast('لا يمكن تغيير المقاس أثناء التسجيل');e.target.value=S.aspect;return}
+    S.aspect=e.target.value;
+    const sc=S.scenes.find(s=>s.id===S.activeScene);if(sc)sc.aspect=S.aspect;
+    renderScenes();resizeCanvas();upd();
+  };
+  const restart=()=>{resizeCanvas();upd();if(S.stream)startDevices('settings')};
+  $(idp+'Res').onchange=e=>{
+    if(S.rec.on){toast('لا يمكن تغيير الدقة أثناء التسجيل');e.target.value=S.res;return}
+    S.res=+e.target.value;
+    if(S.res>=2160)toast('4K ثقيل على المعالج والقرص. جرّب دقيقة أولًا وتأكد من السلاسة.',5200);
+    restart();
+  };
+  $(idp+'Fps').onchange=e=>{
+    if(S.rec.on){toast('لا يمكن تغيير الإطارات أثناء التسجيل');e.target.value=S.fps;return}
+    S.fps=+e.target.value;restart();
+  };
+  $(idp+'Cam').onchange=e=>{S.camId=e.target.value;if(S.stream)startDevices('camera switch')};
+  $(idp+'Mirror').onchange=e=>{S.mirror=e.target.checked;drawFrame()};
+}
+function micSettingsHtml(idp){
+  return '<label>المايك<select id="'+idp+'Mic">'+deviceOptions(S.mics,S.micId,'مايك')+'</select></label>'
+    +'<div class="note">مستقبِل DJI يظهر عادة باسم <span class="num">Wireless Mic Rx</span>. اختره هو، لا مايك السماعة ولا مايك الكاميرا.</div>'
+    +'<label class="row"><input type="checkbox" id="'+idp+'Echo"'+(S.proc.echo?' checked':'')+'> إلغاء الصدى</label>'
+    +'<label class="row"><input type="checkbox" id="'+idp+'Noise"'+(S.proc.noise?' checked':'')+'> تقليل الضوضاء</label>'
+    +'<label class="row"><input type="checkbox" id="'+idp+'Agc"'+(S.proc.agc?' checked':'')+'> رفع الصوت تلقائيًا</label>'
+    +'<p class="dim small">مع مايك DJI الخارجي اتركها مطفأة عادةً لصوت أنقى، وشغّلها فقط مع مايك اللابتوب.</p>'
+    +'<div class="grid2"><label>حساسية بوابة الصوت<select id="'+idp+'Gate">'
+    +[[-55,'عالية — تلتقط الهمس'],[-45,'متوسطة (موصى بها)'],[-35,'منخفضة — صوت واضح فقط']]
+      .map(g=>'<option value="'+g[0]+'"'+(S.gateDb===g[0]?' selected':'')+'>'+g[1]+'</option>').join('')
+    +'</select></label>'
+    +'<label>إنذار الصمت أثناء التسجيل<select id="'+idp+'Silence">'
+    +[5,8,12,20].map(s=>'<option value="'+s+'"'+(S.silenceSec===s?' selected':'')+'>بعد '+s+' ثوانٍ بلا صوت</option>').join('')
+    +'</select></label></div>';
+}
+function bindMicSettings(idp){
+  $(idp+'Mic').onchange=e=>{
+    if(S.rec.on){toast('لا يمكن تبديل المايك أثناء التسجيل');e.target.value=S.micId;return}
+    S.micId=e.target.value;if(S.stream)startDevices('mic switch');
+  };
+  const proc=(id,key)=>{$(idp+id).onchange=e=>{
+    if(S.rec.on){toast('لا يمكن تغيير معالجة الصوت أثناء التسجيل');e.target.checked=S.proc[key];return}
+    S.proc[key]=e.target.checked;if(S.stream)startDevices('audio processing');
+  }};
+  proc('Echo','echo');proc('Noise','noise');proc('Agc','agc');
+  $(idp+'Gate').onchange=e=>S.gateDb=+e.target.value;
+  $(idp+'Silence').onchange=e=>S.silenceSec=+e.target.value;
+}
+function prompterHtml(idp){
+  return '<label>نص الملقّن<textarea class="prompterText" id="'+idp+'Text" placeholder="الصق نص الحلقة هنا…">'
+    +esc(S.prompter.text)+'</textarea></label>'
+    +'<div class="grid2">'
+    +'<label>سرعة التمرير<input type="range" id="'+idp+'Speed" min="10" max="140" value="'+S.prompter.speed+'"></label>'
+    +'<label>حجم الخط<input type="range" id="'+idp+'Size" min="20" max="64" value="'+S.prompter.size+'"></label>'
+    +'</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+    +'<button id="'+idp+'Play">'+(S.prompter.playing?'إيقاف التمرير':'تشغيل التمرير')+'</button>'
+    +'<button id="'+idp+'Reset">من البداية</button>'
+    +'<button id="'+idp+'Show">'+(S.visible.prompter?'إخفاء عن المعاينة':'إظهار على المعاينة')+'</button>'
+    +'</div>'
+    +'<p class="dim small">الملقّن يظهر على المعاينة فقط ولا يدخل في الفيديو المسجل.</p>';
+}
+function bindPrompter(idp){
+  $(idp+'Text').oninput=e=>{S.prompter.text=e.target.value;renderPrompter()};
+  $(idp+'Speed').oninput=e=>S.prompter.speed=+e.target.value;
+  $(idp+'Size').oninput=e=>{S.prompter.size=+e.target.value;renderPrompter()};
+  $(idp+'Play').onclick=e=>{
+    S.visible.prompter=true;S.prompter.playing=!S.prompter.playing;
+    e.target.textContent=S.prompter.playing?'إيقاف التمرير':'تشغيل التمرير';
+    renderSources();renderPrompter();
+  };
+  $(idp+'Reset').onclick=()=>{S.prompter.offset=0;renderPrompter()};
+  $(idp+'Show').onclick=e=>{
+    S.visible.prompter=!S.visible.prompter;
+    e.target.textContent=S.visible.prompter?'إخفاء عن المعاينة':'إظهار على المعاينة';
+    renderSources();renderPrompter();
+  };
+}
+function togglePrompter(){
+  S.visible.prompter=!S.visible.prompter;
+  if(S.visible.prompter&&S.prompter.text)S.prompter.playing=true;
+  renderSources();renderPrompter();
+  if(S.visible.prompter&&!S.prompter.text)openSourceProps('prompter');
+}
+function filtersHtml(idp){
+  const row=(key,label)=>'<label>'+label+' <span class="num" id="'+idp+key+'Val">'+S.filters[key]+'%</span>'
+    +'<input type="range" id="'+idp+key+'" min="40" max="180" value="'+S.filters[key]+'"></label>';
+  return row('b','السطوع')+row('c','التباين')+row('s','تشبع الألوان')
+    +'<button id="'+idp+'Reset">إعادة تعيين المرشحات</button>'
+    +'<p class="dim small">المرشحات تُطبَّق على المعاينة والتسجيل معًا.</p>';
+}
+function bindFilters(idp){
+  ['b','c','s'].forEach(k=>{
+    $(idp+k).oninput=e=>{S.filters[k]=+e.target.value;$(idp+k+'Val').textContent=e.target.value+'%';drawFrame()};
+  });
+  $(idp+'Reset').onclick=()=>{
+    S.filters={b:100,c:100,s:100};
+    ['b','c','s'].forEach(k=>{$(idp+k).value=100;$(idp+k+'Val').textContent='100%'});
+    drawFrame();
+  };
+}
+function openFilters(){
+  openModal('المرشّحات',filtersHtml('flt'),[{label:'إغلاق',primary:true,fn:closeModal}]);
+  bindFilters('flt');
+}
+function openSourceProps(id){
+  S.sourceSel=id;renderSources();
+  if(id==='camera'){
+    openModal('خصائص: جهاز التقاط الفيديو',videoSettingsHtml('pc'),
+      [{label:'إعادة تشغيل الكاميرا',fn:()=>startDevices('manual restart')},
+       {label:'إغلاق',primary:true,fn:closeModal}]);
+    bindVideoSettings('pc');
+  }else if(id==='mic'){
+    openModal('خصائص: Mic/Aux',micSettingsHtml('pm'),
+      [{label:'إعادة تشغيل المايك',fn:()=>startDevices('manual restart')},
+       {label:'إغلاق',primary:true,fn:closeModal}]);
+    bindMicSettings('pm');
+  }else if(id==='prompter'){
+    openModal('خصائص: الملقّن',prompterHtml('pp'),[{label:'إغلاق',primary:true,fn:closeModal}]);
+    bindPrompter('pp');
+  }else if(id==='safe'){
+    openModal('خصائص: مناطق الأمان',
+      '<label>النوع<select id="psSafe">'
+      +[['off','إيقاف'],['tiktok','تيك توك'],['youtube','يوتيوب'],['thirds','شبكة الأثلاث']]
+        .map(o=>'<option value="'+o[0]+'"'+(S.safe===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')
+      +'</select></label><p class="dim">المناطق الحمراء ستغطيها واجهة المنصة؛ أبقِ وجهك ونصوصك خارجها. لا تظهر في التسجيل.</p>',
+      [{label:'إغلاق',primary:true,fn:closeModal}]);
+    $('psSafe').onchange=e=>{
+      S.safe=e.target.value;$('safeSel').value=S.safe;
+      S.visible.safe=S.safe!=='off';renderSources();renderSafezone();
+    };
+  }
+}
+
+function openSettings(tab){
+  tab=tab||'output';
+  const tabs=[['general','عام'],['output','الإخراج'],['audio','الصوت'],['video','الفيديو'],
+              ['prompter','الملقّن'],['keys','مفاتيح الاختصار'],['about','حول']];
+  openModal('إعدادات',
+    '<div class="setlayout"><div class="settabs">'
+    +tabs.map(t=>'<button data-tab="'+t[0]+'"'+(t[0]===tab?' class="sel"':'')+'>'+t[1]+'</button>').join('')
+    +'</div><div class="setpage" id="setPage"></div></div>',
+    [{label:'إغلاق',primary:true,fn:closeModal}]);
+  document.querySelectorAll('.settabs button').forEach(b=>{
+    b.onclick=()=>openSettings(b.dataset.tab);
+  });
+  const page=$('setPage');
+  if(tab==='general'){
+    page.innerHTML='<label>العدّ التنازلي قبل التسجيل<select id="sgCount">'
+      +[0,3,5,10].map(n=>'<option value="'+n+'"'+(S.countdown===n?' selected':'')+'>'+(n?n+' ثوانٍ':'بدون')+'</option>').join('')
+      +'</select></label>'
+      +'<label>بادئة اسم الملف<input type="text" id="sgPrefix" value="'+esc(S.prefix)+'"></label>'
+      +'<div class="note">قبل تسجيل طويل: جرّب دقيقة واحدة، اسمعها، وتأكد أن اسم كاميرتك ومايك DJI ظاهران وأن مقياس الصوت يتحرك مع كلامك. وصّل اللابتوب بالشاحن واترك تبويب المسجل ظاهرًا أثناء التسجيل.</div>';
+    $('sgCount').onchange=e=>{S.countdown=+e.target.value;$('countdownSel').value=S.countdown};
+    $('sgPrefix').oninput=e=>S.prefix=e.target.value.trim()||'تسجيل';
+  }else if(tab==='output'){
+    page.innerHTML='<label>وجهة الحفظ<select id="soDest">'
+      +'<option value="file"'+(S.dest==='file'?' selected':'')+'>ملف مباشر على الجهاز أثناء التسجيل (الأفضل للطويل)</option>'
+      +'<option value="library"'+(S.dest==='library'?' selected':'')+'>مكتبة المتصفح ثم تنزيل</option></select></label>'
+      +'<label>صيغة التسجيل<select id="soFormat">'
+      +[['auto','تلقائي — MP4 إن توفر'],['mp4','MP4'],['webm','WebM']]
+        .map(o=>'<option value="'+o[0]+'"'+(S.format===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')
+      +'</select></label>'
+      +'<label>معدل البت<select id="soBitrate">'
+      +[[0,'تلقائي حسب الدقة والإطارات'],[5,'5 Mbps — ملف أصغر'],[10,'10 Mbps'],[20,'20 Mbps'],[40,'40 Mbps — جودة قصوى']]
+        .map(o=>'<option value="'+o[0]+'"'+(S.bitrateMbps===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')
+      +'</select></label>'
+      +'<div class="note" id="soNote"></div>';
+    const note=()=>{
+      $('soNote').innerHTML='المعدل الحالي: <b class="num">'+autoBitrateMbps()+' Mbps</b>'
+        +' · ساعة تسجيل ≈ <b class="num">'+(autoBitrateMbps()*3600/8/1024).toFixed(1)+' GB</b>'
+        +'<br>'+(window.showSaveFilePicker
+          ?'هذا المتصفح يدعم الكتابة المباشرة في ملف: التسجيل الطويل لا ينتظر النهاية ولا يمر بحد رفع.'
+          :'هذا المتصفح لا يدعم الكتابة المباشرة؛ استخدم Chrome أو Edge للتسجيلات الطويلة، أو احفظ في المكتبة ثم نزّل.');
+    };
+    note();
+    $('soDest').onchange=e=>{S.dest=e.target.value;updateInfo()};
+    $('soFormat').onchange=e=>S.format=e.target.value;
+    $('soBitrate').onchange=e=>{S.bitrateMbps=+e.target.value;note();updateInfo()};
+  }else if(tab==='audio'){
+    page.innerHTML=micSettingsHtml('sa');bindMicSettings('sa');
+  }else if(tab==='video'){
+    page.innerHTML=videoSettingsHtml('sv');bindVideoSettings('sv');
+  }else if(tab==='prompter'){
+    page.innerHTML=prompterHtml('sp');bindPrompter('sp');
+  }else if(tab==='keys'){
+    page.innerHTML='<table class="keys">'
+      +'<tr><td><kbd>Alt+R</kbd></td><td>بدء / إيقاف التسجيل</td></tr>'
+      +'<tr><td><kbd>Alt+P</kbd></td><td>إيقاف مؤقت / استئناف</td></tr>'
+      +'<tr><td><kbd>Alt+S</kbd></td><td>التقاط صورة</td></tr>'
+      +'<tr><td><kbd>Alt+T</kbd></td><td>إظهار / إخفاء الملقّن</td></tr>'
+      +'<tr><td><kbd>Esc</kbd></td><td>إغلاق نافذة أو إلغاء العدّ التنازلي</td></tr></table>';
+  }else{
+    page.innerHTML='<div class="note"><b>مسجل الكاميرا الخارجي</b><br>'
+      +'يعمل بالكامل داخل متصفحك: الكاميرا والمايك والتسجيل والحفظ على جهازك، دون حساب أو خادم. '
+      +'يمكن رفع ملفه الواحد على أي استضافة ثابتة مثل GitHub Pages وسيعمل من رابطه مباشرة.</div>'
+      +'<div class="note warn"><b>للتسجيلات الطويلة (40 دقيقة – ساعتين):</b> استخدم Chrome أو Edge، '
+      +'واختر «ملف مباشر على الجهاز»، واترك التبويب ظاهرًا والجهاز موصولًا بالشاحن، وتأكد من مساحة القرص قبل البدء.</div>';
+  }
+}
+async function openLibrary(){
+  openModal('مكتبة التسجيلات','<p class="dim">جارٍ التحميل…</p>',[{label:'إغلاق',primary:true,fn:closeModal}]);
+  let rows=[];
+  try{rows=(await idbAll('recordings'))||[]}catch(e){
+    $('modalBody').innerHTML='<div class="note err">تعذّر فتح المكتبة المحلية: '+esc(e.message)+'</div>';return;
+  }
+  rows.sort((a,b)=>b.createdAt-a.createdAt);
+  if(!rows.length){
+    $('modalBody').innerHTML='<p class="dim">لا توجد تسجيلات بعد. أول تسجيل تنهيه سيظهر هنا.</p>';return;
+  }
+  const body=$('modalBody');body.innerHTML='';
+  rows.forEach(r=>{
+    const d=document.createElement('div');d.className='libitem';
+    d.innerHTML='<div class="meta"><b>'+esc(r.name)+'</b><span>'
+      +esc(new Date(r.createdAt).toLocaleString('ar'))+' · <span class="num">'+fmtTime(r.duration||0)
+      +'</span> · <span class="num">'+fmtBytes(r.size||0)+'</span>'
+      +(r.dims?' · <span class="num">'+esc(r.dims)+'</span>':'')
+      +' · '+(r.where==='file'?'محفوظ في ملف على الجهاز':'في مكتبة المتصفح')+'</span></div>';
+    if(r.blob){
+      const play=document.createElement('button');play.textContent='تشغيل';
+      play.onclick=()=>playBlob(r.blob,r.name);d.appendChild(play);
+      const dl=document.createElement('button');dl.textContent='تنزيل';
+      dl.onclick=()=>downloadBlob(r.blob,r.name);d.appendChild(dl);
+    }
+    const del=document.createElement('button');del.textContent='حذف';del.className='danger';
+    del.onclick=async()=>{await idbDel('recordings',r.id);openLibrary()};
+    d.appendChild(del);
+    body.appendChild(d);
+  });
+}
+function openLog(){
+  openModal('ملفات السجل',
+    '<p class="dim">أحداث الأجهزة والتسجيل والإنذارات في هذه الجلسة. مفيد لتشخيص انقطاع مايك أو كاميرا.</p>'
+    +'<div class="logbox">'+esc(S.log.join('\n')||'لا أحداث بعد')+'</div>',
+    [{label:'نسخ السجل',fn:()=>{
+        if(navigator.clipboard)navigator.clipboard.writeText(S.log.join('\n')).then(()=>toast('نُسخ السجل'));
+      }},
+     {label:'تنزيل السجل',fn:()=>downloadBlob(new Blob([S.log.join('\n')],{type:'text/plain'}),'recorder-log_'+stamp()+'.txt')},
+     {label:'إغلاق',primary:true,fn:closeModal}]);
+}
+function openHelp(){
+  openModal('مساعدة',
+    '<div class="note"><b>تسجيل يوتيوب طويل بلا مفاجآت:</b><br>'
+    +'1) وصّل الكاميرا ومستقبِل DJI، وافتح الموقع في Chrome أو Edge.<br>'
+    +'2) من خصائص المصادر تأكد أن الكاميرا والمايك المختارين هما الصحيحان (DJI يظهر غالبًا <span class="num">Wireless Mic Rx</span>).<br>'
+    +'3) تكلّم وراقب مقياس الصوت في مازج الصوت؛ بوابة الصوت ستمنع البدء إن لم يصل صوتك.<br>'
+    +'4) جرّب دقيقة، أوقف، واسمعها من مكتبة التسجيلات.<br>'
+    +'5) للتسجيل الطويل اختر ملفًا على قرص فيه مساحة كافية، واترك التبويب ظاهرًا والشاحن موصولًا.</div>'
+    +'<div class="note warn"><b>إذا انقطع الصوت أثناء التسجيل</b> سيظهر إنذار أحمر فوق المعاينة بعد ثوانٍ من الصمت، '
+    +'وسيُسجَّل الحدث في «ملفات السجل». لا تنتظر نهاية الحلقة لاكتشاف المشكلة.</div>'
+    +'<table class="keys">'
+    +'<tr><td><kbd>Alt+R</kbd></td><td>بدء / إيقاف التسجيل</td></tr>'
+    +'<tr><td><kbd>Alt+P</kbd></td><td>إيقاف مؤقت / استئناف</td></tr>'
+    +'<tr><td><kbd>Alt+S</kbd></td><td>التقاط صورة</td></tr>'
+    +'<tr><td><kbd>Alt+T</kbd></td><td>الملقّن</td></tr></table>',
+    [{label:'إعدادات',fn:()=>openSettings('output')},{label:'إغلاق',primary:true,fn:closeModal}]);
+}
+function renameScene(id){
+  const sc=S.scenes.find(s=>s.id===id);if(!sc)return;
+  openModal('إعادة تسمية المشهد',
+    '<label>اسم المشهد<input type="text" id="rnName" value="'+esc(sc.name)+'"></label>',
+    [{label:'حفظ',primary:true,fn:()=>{
+        sc.name=$('rnName').value.trim()||sc.name;renderScenes();closeModal();
+      }},{label:'إلغاء',fn:closeModal}]);
+  $('rnName').focus();$('rnName').select();
+}
+function addScene(){
+  openModal('مشهد جديد',
+    '<label>اسم المشهد<input type="text" id="nsName" value="مشهد '+(S.scenes.length+1)+'"></label>'
+    +'<label>المقاس<select id="nsAspect">'
+    +['16:9','9:16','1:1','4:5'].map(a=>'<option value="'+a+'">'+a+'</option>').join('')
+    +'</select></label>',
+    [{label:'إضافة',primary:true,fn:()=>{
+        const sc={id:'sc'+Date.now(),name:$('nsName').value.trim()||'مشهد',aspect:$('nsAspect').value};
+        S.scenes.push(sc);closeModal();applyScene(sc.id);
+      }},{label:'إلغاء',fn:closeModal}]);
+}
+function deleteScene(){
+  if(S.scenes.length<=1){toast('لا يمكن حذف المشهد الأخير');return}
+  const i=S.scenes.findIndex(s=>s.id===S.activeScene);
+  const name=S.scenes[i].name;
+  S.scenes.splice(i,1);
+  applyScene(S.scenes[Math.max(0,i-1)].id);
+  toast('حُذف «'+name+'»');
+}
+
+/* ===== القوائم العلوية وأزرار الألواح ===== */
+const MENUS=[
+  ['ملف',[
+    {label:'بدء / إيقاف التسجيل',fn:()=>S.rec.on?stopRecording():startRecording()},
+    {label:'عرض التسجيلات',fn:openLibrary},
+    {label:'التقاط صورة',fn:snapshot},
+    '-',
+    {label:'الإعدادات',fn:()=>openSettings('output')},
+    {label:'إيقاف الكاميرا والمايك',fn:stopDevices}
+  ]],
+  ['تعديل',[
+    {label:'خصائص المصدر المحدد',fn:()=>openSourceProps(S.sourceSel)},
+    {label:'المرشّحات',fn:openFilters},
+    {label:'عكس الصورة (مرآة)',fn:()=>{S.mirror=!S.mirror;drawFrame();toast(S.mirror?'العكس يعمل':'العكس متوقف')}},
+    {label:'إعادة تعيين المرشحات',fn:()=>{S.filters={b:100,c:100,s:100};drawFrame();toast('أُعيد تعيين المرشحات')}}
+  ]],
+  ['عرض',[
+    {label:'ملء الشاشة',fn:toggleFullscreen},
+    {label:'القياس لحد النافذة',fn:()=>{S.fit=true;S.zoom=1;fitStage()}},
+    {label:'مناطق أمان تيك توك',fn:()=>setSafe('tiktok')},
+    {label:'مناطق أمان يوتيوب',fn:()=>setSafe('youtube')},
+    {label:'إخفاء مناطق الأمان',fn:()=>setSafe('off')},
+    {label:'الملقّن',fn:togglePrompter}
+  ]],
+  ['المخزونات',[
+    {label:'المشاهد: مشهد جديد',fn:addScene},
+    {label:'المصادر: خصائص الكاميرا',fn:()=>openSourceProps('camera')},
+    {label:'المصادر: خصائص المايك',fn:()=>openSourceProps('mic')},
+    {label:'مازج الصوت: خصائص متقدمة',fn:()=>openSettings('audio')},
+    {label:'التحكم: مكتبة التسجيلات',fn:openLibrary}
+  ]],
+  ['الملف الشخصي',[
+    {label:'يوتيوب طويل: 16:9 · 1080p · 30',fn:()=>applyProfile('16:9',1080,30)},
+    {label:'تيك توك: 9:16 · 1080p · 30',fn:()=>applyProfile('9:16',1080,30)},
+    {label:'جودة عالية: 16:9 · 2K · 30',fn:()=>applyProfile('16:9',1440,30)},
+    {label:'حركة سلسة: 16:9 · 1080p · 60',fn:()=>applyProfile('16:9',1080,60)}
+  ]],
+  ['مجموعة المشاهد',[
+    {label:'مشهد جديد',fn:addScene},
+    {label:'إعادة تسمية المشهد الحالي',fn:()=>renameScene(S.activeScene)},
+    {label:'حذف المشهد الحالي',fn:deleteScene}
+  ]],
+  ['أدوات',[
+    {label:'معالج الإعداد: اختبار دقيقة',fn:openHelp},
+    {label:'اختبار الصوت الآن',fn:async()=>{
+        if(!S.stream){await startDevices('mic test');return}
+        const g=await voiceGate();
+        toast(g.ok?'الصوت يصل من المايك ✓':'لم يصل صوت. راجع اختيار المايك ومستقبِل DJI.',4600);
+      }},
+    {label:'إعادة تشغيل الكاميرا والمايك',fn:()=>startDevices('manual restart')},
+    {label:'ملفات السجل',fn:openLog}
+  ]],
+  ['مساعدة',[
+    {label:'بوابة المساعدة',fn:openHelp},
+    {label:'ملفات السجل',fn:openLog},
+    {label:'حول',fn:()=>openSettings('about')}
+  ]]
+];
+function setSafe(v){
+  S.safe=v;$('safeSel').value=v;S.visible.safe=v!=='off';
+  renderSources();renderSafezone();
+}
+function applyProfile(aspect,res,fps){
+  if(S.rec.on){toast('لا يمكن تغيير الملف الشخصي أثناء التسجيل');return}
+  S.aspect=aspect;S.res=res;S.fps=fps;
+  const sc=S.scenes.find(s=>s.aspect===aspect);
+  if(sc)S.activeScene=sc.id;
+  renderScenes();resizeCanvas();
+  if(S.stream)startDevices('profile');
+  toast('طُبّق الملف: '+aspect+' · '+res+'p · '+fps+' إطارًا');
+}
+function toggleFullscreen(){
+  if(document.fullscreenElement)document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(()=>toast('ملء الشاشة غير متاح هنا'));
+}
+function stopDevices(){
+  if(S.rec.on){toast('أوقف التسجيل أولًا');return}
+  if(S.stream){S.stream.getTracks().forEach(t=>t.stop());S.stream=null}
+  video.srcObject=null;S.actualCam=null;
+  showNoSignal('الكاميرا متوقفة','اضغط تشغيل لاستخدام الكاميرا والمايك من جديد.');
+  updateDeviceLabels();updateInfo();drawFrame();
+  logEvent('devices stopped by user');
+}
+(function buildMenus(){
+  const bar=$('menubar');
+  MENUS.forEach(([name,items])=>{
+    const b=document.createElement('button');
+    b.textContent=name;
+    b.onclick=e=>{
+      e.stopPropagation();
+      const was=b.classList.contains('open');
+      closeMenu();
+      if(!was){b.classList.add('open');openMenu(b,items)}
+    };
+    bar.appendChild(b);
+  });
+})();
+
+$('btnRecord').onclick=()=>S.rec.on?stopRecording():startRecording();
+$('btnPause').onclick=togglePause;
+$('btnSnapshot').onclick=snapshot;
+$('btnPrompter').onclick=togglePrompter;
+$('btnLibrary').onclick=openLibrary;
+$('btnSettings').onclick=()=>openSettings('output');
+$('btnStartDevices').onclick=()=>startDevices('manual');
+$('btnFullscreen').onclick=toggleFullscreen;
+$('btnHelpTop').onclick=openHelp;
+$('srcPropsBar').onclick=()=>openSourceProps(S.sourceSel);
+$('srcFiltersBar').onclick=openFilters;
+$('sceneFilters').onclick=openFilters;
+$('sceneAdd').onclick=addScene;
+$('sceneDel').onclick=deleteScene;
+$('transAdd').onclick=addScene;
+$('transDel').onclick=deleteScene;
+$('sceneUp').onclick=()=>{
+  const i=S.scenes.findIndex(s=>s.id===S.activeScene);
+  if(i>0){const t=S.scenes[i-1];S.scenes[i-1]=S.scenes[i];S.scenes[i]=t;renderScenes()}
+};
+$('sceneMore').onclick=e=>openMenu(e.currentTarget,[
+  {label:'إعادة تسمية',fn:()=>renameScene(S.activeScene)},
+  {label:'مشهد جديد',fn:addScene},
+  {label:'حذف المشهد',fn:deleteScene},
+  {label:'مرشحات المشهد',fn:openFilters}
+]);
+$('transMore').onclick=e=>openMenu(e.currentTarget,[
+  {label:'تلاشي 300ms',fn:()=>{S.transition={type:'fade',ms:300};$('transType').value='fade';$('transMs').value=300}},
+  {label:'قطع فوري',fn:()=>{S.transition={type:'cut',ms:0};$('transType').value='cut';$('transMs').value=0}},
+  {label:'تمرير 500ms',fn:()=>{S.transition={type:'slide',ms:500};$('transType').value='slide';$('transMs').value=500}}
+]);
+$('srcAdd').onclick=e=>openMenu(e.currentTarget,[
+  {label:'جهاز التقاط الفيديو (كاميرا)',fn:()=>openSourceProps('camera')},
+  {label:'التقاط صوت الإدخال (مايك)',fn:()=>openSourceProps('mic')},
+  {label:'نص (الملقّن)',fn:()=>openSourceProps('prompter')},
+  {label:'مناطق الأمان',fn:()=>openSourceProps('safe')}
+]);
+$('srcDel').onclick=()=>toggleSourceVisible(S.sourceSel);
+$('srcProps').onclick=()=>openSourceProps(S.sourceSel);
+$('srcUp').onclick=()=>{
+  const i=S.sources.findIndex(s=>s.id===S.sourceSel);
+  if(i>0){const t=S.sources[i-1];S.sources[i-1]=S.sources[i];S.sources[i]=t;renderSources()}
+};
+$('srcMore').onclick=e=>openMenu(e.currentTarget,[
+  {label:'خصائص',fn:()=>openSourceProps(S.sourceSel)},
+  {label:'المرشّحات',fn:openFilters},
+  {label:S.visible[S.sourceSel]?'إخفاء':'إظهار',fn:()=>toggleSourceVisible(S.sourceSel)},
+  {label:S.locked[S.sourceSel]?'فتح القفل':'قفل المصدر',fn:()=>{S.locked[S.sourceSel]=!S.locked[S.sourceSel];renderSources()}}
+]);
+$('micMore').onclick=()=>openSourceProps('mic');
+$('mixerAdv').onclick=()=>openSettings('audio');
+$('mixerHidden').onclick=()=>{
+  const hidden=S.sources.filter(s=>!S.visible[s.id]);
+  toast(hidden.length?'المصادر المخفية: '+hidden.map(s=>s.name).join('، '):'لا مصادر مخفية');
+};
+$('mixerLayout').onclick=()=>{
+  const p=$('mixerPanel');
+  p.style.gridColumn=p.style.gridColumn==='1 / 3'?'':'1 / 3';
+  fitStage();
+};
+$('transType').onchange=e=>S.transition.type=e.target.value;
+$('transMs').oninput=e=>S.transition.ms=clamp(+e.target.value||0,0,3000);
+$('countdownSel').onchange=e=>S.countdown=+e.target.value;
+$('safeSel').onchange=e=>setSafe(e.target.value);
+document.addEventListener('click',e=>{
+  if(S.audioCtx&&S.audioCtx.state==='suspended')S.audioCtx.resume().catch(()=>{});
+});
+
+/* ===== الإقلاع ===== */
+renderScenes();renderSources();renderSafezone();renderPrompter();
+resizeCanvas();updateInfo();syncRecUi();syncMuteBtn();
+requestAnimationFrame(drawLoop);
+requestAnimationFrame(meterTick);
+logEvent('recorder loaded; direct-file='+(!!window.showSaveFilePicker)+' mediaRecorder='+(!!window.MediaRecorder));
+refreshDevices().then(()=>startDevices('auto'));
+checkRecovery();
+</script>
+</body>
+</html>
