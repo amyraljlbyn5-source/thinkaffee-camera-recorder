@@ -50,13 +50,37 @@ label.row input{width:18px;height:18px;accent-color:var(--sel);flex:none}
 .menubar button{background:none;border:0;border-radius:0;min-height:32px;padding:5px 12px;color:var(--text)}
 .menubar button:hover,.menubar button.open{background:var(--panel-head)}
 
-main{flex:1;min-height:0;display:grid;gap:4px;padding:4px;direction:ltr;
-  grid-template-columns:218px minmax(0,1fr);
-  grid-template-rows:minmax(0,1fr) 320px}
+main{flex:1;min-height:0;display:grid;gap:0;padding:4px;direction:ltr;
+  grid-template-columns:var(--left-w,218px) 8px minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) 8px var(--bottom-h,320px)}
 .leftcol,.center,.bottomrow .panel{direction:rtl}
-.leftcol{grid-row:1/3;display:flex;flex-direction:column;gap:4px;min-height:0}
-.center{display:flex;flex-direction:column;min-height:0;min-width:0}
-.bottomrow{display:grid;grid-template-columns:1.3fr .85fr 1.05fr;gap:4px;min-height:0}
+.leftcol{grid-column:1;grid-row:1/4;display:flex;flex-direction:column;gap:0;min-height:0}
+.center{grid-column:3;grid-row:1;display:flex;flex-direction:column;min-height:0;min-width:0}
+.bottomrow{grid-column:3;grid-row:3;display:grid;gap:0;min-height:0;
+  grid-template-columns:var(--b1,1.3fr) 8px var(--b2,.85fr) 8px var(--b3,1.05fr)}
+#splitLeft{grid-column:2;grid-row:1/4}
+#splitBottom{grid-column:3;grid-row:2}
+/* فواصل قابلة للسحب بالماوس أو اللمس: تكبير وتصغير كل جهة في الواجهة */
+.splitter{position:relative;flex:none;z-index:30;touch-action:none;outline:none;border-radius:3px}
+.splitter.vert{cursor:ew-resize}
+.splitter.horiz{cursor:ns-resize;height:8px}
+.splitter::before{content:"";position:absolute;background:#454B5C;border-radius:2px;transition:background .15s}
+.splitter.vert::before{top:6px;bottom:6px;left:50%;width:2px;transform:translateX(-50%)}
+.splitter.horiz::before{left:6px;right:6px;top:50%;height:2px;transform:translateY(-50%)}
+.splitter::after{content:"";position:absolute;background:#6B7288;border-radius:3px;transition:background .15s}
+.splitter.vert::after{top:50%;left:50%;width:4px;height:46px;transform:translate(-50%,-50%)}
+.splitter.horiz::after{left:50%;top:50%;height:4px;width:46px;transform:translate(-50%,-50%)}
+.splitter:hover,.splitter:focus-visible,.splitter.dragging{background:rgba(71,107,215,.20)}
+.splitter:hover::before,.splitter:focus-visible::before,.splitter.dragging::before,
+.splitter:hover::after,.splitter:focus-visible::after,.splitter.dragging::after{background:var(--slider)}
+body.drag-ew,body.drag-ew *{cursor:ew-resize!important;user-select:none!important}
+body.drag-ns,body.drag-ns *{cursor:ns-resize!important;user-select:none!important}
+.dragtip{position:fixed;z-index:90;pointer-events:none;display:none;background:var(--panel-head);
+  border:1px solid var(--slider);border-radius:4px;padding:4px 10px;font-size:12.5px;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);white-space:nowrap}
+.dragtip.on{display:block}
+.layouthint{color:var(--faint);font-size:11.5px;white-space:nowrap}
+@media (max-width:1180px){.layouthint{display:none}}
 .panel{background:var(--panel);border:1px solid var(--border);border-radius:4px;
   display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
 .panel>h2{background:var(--panel-head);font-size:12.5px;font-weight:600;padding:5px 9px;flex:none;
@@ -65,7 +89,7 @@ main{flex:1;min-height:0;display:grid;gap:4px;padding:4px;direction:ltr;
 .pbody{flex:1;overflow:auto;padding:7px;min-height:0}
 .pfoot{flex:none;display:flex;gap:3px;padding:4px;border-top:1px solid var(--border);flex-wrap:wrap}
 .pfoot button{min-height:30px;min-width:34px;padding:4px 8px}
-#scenesPanel{flex:0 0 37%}
+#scenesPanel{flex:0 0 var(--scenes-h,37%)}
 #sourcesPanel{flex:1}
 .listitem{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:4px;cursor:pointer;min-height:36px}
 .listitem:hover{background:var(--panel-head)}
@@ -220,10 +244,12 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
 
 @media (max-width:860px){
   body{height:auto;min-height:100dvh;overflow:auto}
-  main{display:flex;flex-direction:column}
+  main{display:flex;flex-direction:column;gap:4px}
+  .splitter{display:none}
+  .leftcol{gap:4px}
   .center{order:1}
   .preview{height:54dvh;flex:none}
-  .bottomrow{order:2;display:flex;flex-direction:column}
+  .bottomrow{order:2;display:flex;flex-direction:column;gap:4px}
   #controlsPanel{order:-1;position:sticky;bottom:0;z-index:20}
   .leftcol{order:3}
   #scenesPanel{flex:none}
@@ -272,6 +298,9 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
         <button id="sceneMore" title="المزيد" aria-label="خيارات المشهد">⋮</button>
       </div>
     </section>
+    <div class="splitter horiz" id="splitScenes" role="separator" tabindex="0" aria-orientation="horizontal"
+      aria-label="سحب لتكبير أو تصغير لوحة المشاهد والمصادر"
+      title="اسحب بالماوس لتكبير/تصغير المشاهد والمصادر — نقرتان للإعادة"></div>
     <section class="panel" id="sourcesPanel" aria-label="المصادر">
       <h2>المصادر</h2>
       <div class="pbody"><div id="sourceList"></div><div class="preflight"><h3>فحص قبل التسجيل</h3><ul id="preflightList"></ul></div></div>
@@ -284,6 +313,9 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
       </div>
     </section>
   </div>
+  <div class="splitter vert" id="splitLeft" role="separator" tabindex="0" aria-orientation="vertical"
+    aria-label="سحب لتكبير أو تصغير الجهة اليسرى (المشاهد والمصادر)"
+    title="اسحب بالماوس لتكبير/تصغير الجهة اليسرى — نقرتان للإعادة"></div>
 
   <div class="center">
     <div class="preview" id="previewBox">
@@ -314,6 +346,7 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
       <span class="num" id="zoomPct">—</span>
       <button id="zoomIn" aria-label="تكبير المعاينة">+</button>
       <button id="zoomFit">القياس لحد النافذة</button>
+      <span class="layouthint">اسحب الفواصل بين الألواح بالماوس لتكبير كل جهة أو تصغيرها</span>
       <span class="info">
         <span class="num" id="infoOut">1920×1080</span>
         <span class="num" id="infoFmt">30 FPS · MP4 · 12 Mbps</span>
@@ -321,6 +354,9 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
       </span>
     </div>
   </div>
+  <div class="splitter horiz" id="splitBottom" role="separator" tabindex="0" aria-orientation="horizontal"
+    aria-label="سحب لتكبير أو تصغير المعاينة والألواح السفلية"
+    title="اسحب بالماوس لتكبير/تصغير المعاينة والألواح السفلية — نقرتان للإعادة"></div>
 
   <div class="bottomrow">
     <section class="panel" id="mixerPanel" aria-label="مازج الصوت">
@@ -357,6 +393,9 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
         <button id="mixerAdv">خصائص الصوت المتقدمة</button>
       </div>
     </section>
+    <div class="splitter vert" id="splitMixer" role="separator" tabindex="0" aria-orientation="vertical"
+      aria-label="سحب لتكبير أو تصغير مازج الصوت ولوحة الانتقال"
+      title="اسحب بالماوس لتكبير/تصغير مازج الصوت والانتقال — نقرتان للإعادة"></div>
 
     <section class="panel" id="transitionPanel" aria-label="تأثير انتقال المشهد">
       <h2>تأثير انتقال المشهد</h2>
@@ -397,6 +436,9 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
         <button id="transMore" title="المزيد" aria-label="خيارات الانتقال">⋮</button>
       </div>
     </section>
+    <div class="splitter vert" id="splitTrans" role="separator" tabindex="0" aria-orientation="vertical"
+      aria-label="سحب لتكبير أو تصغير لوحة الانتقال والتحكم"
+      title="اسحب بالماوس لتكبير/تصغير الانتقال والتحكم — نقرتان للإعادة"></div>
 
     <section class="panel" id="controlsPanel" aria-label="التحكم">
       <h2>التحكم</h2>
@@ -445,6 +487,7 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="dragtip" id="dragTip" aria-hidden="true"></div>
 <video id="camVideo" playsinline muted style="display:none"></video>
 
 <script>
@@ -621,6 +664,111 @@ new ResizeObserver(()=>fitStage()).observe($('previewBox'));
 $('zoomFit').onclick=()=>{S.fit=true;S.zoom=1;fitStage()};
 $('zoomIn').onclick=()=>{S.fit=false;S.zoom=clamp((S.zoom||1)*1.2,.25,4);fitStage()};
 $('zoomOut').onclick=()=>{S.fit=false;S.zoom=clamp((S.zoom||1)/1.2,.25,4);fitStage()};
+
+/* ===== التحكم بأحجام الواجهة بالسحب بالماوس =====
+   كل فاصل بين جهتين يُسحب فيكبّر جهة ويصغّر جارتها، بحدود دنيا تمنع
+   اختفاء أي لوحة. نقرتان على الفاصل تعيدان حجمه، والأسهم من لوحة
+   المفاتيح تحرّكه، والأحجام تُحفظ مع بقية الإعدادات على هذا الجهاز. */
+const LAYOUT_DEFAULT={leftW:218,bottomH:320,scenesH:null,bottom:[1.3,.85,1.05]};
+const L={leftW:LAYOUT_DEFAULT.leftW,bottomH:LAYOUT_DEFAULT.bottomH,scenesH:null,
+         bottom:LAYOUT_DEFAULT.bottom.slice()};
+const mainEl=document.querySelector('main'),leftColEl=document.querySelector('.leftcol'),
+      bottomRowEl=document.querySelector('.bottomrow');
+function applyLayout(){
+  mainEl.style.setProperty('--left-w',Math.round(L.leftW)+'px');
+  mainEl.style.setProperty('--bottom-h',Math.round(L.bottomH)+'px');
+  if(L.scenesH)leftColEl.style.setProperty('--scenes-h',Math.round(L.scenesH)+'px');
+  else leftColEl.style.removeProperty('--scenes-h');
+  bottomRowEl.style.setProperty('--b1',L.bottom[0]+'fr');
+  bottomRowEl.style.setProperty('--b2',L.bottom[1]+'fr');
+  bottomRowEl.style.setProperty('--b3',L.bottom[2]+'fr');
+}
+function clampLayout(){
+  if(window.innerWidth<=860)return;
+  L.leftW=clamp(L.leftW,150,Math.max(180,Math.min(620,mainEl.clientWidth-460)));
+  L.bottomH=clamp(L.bottomH,180,Math.max(200,mainEl.clientHeight-230));
+  if(L.scenesH)L.scenesH=clamp(L.scenesH,100,Math.max(120,leftColEl.clientHeight-170));
+  applyLayout();
+}
+function resetLayout(){
+  L.leftW=LAYOUT_DEFAULT.leftW;L.bottomH=LAYOUT_DEFAULT.bottomH;L.scenesH=null;
+  L.bottom=LAYOUT_DEFAULT.bottom.slice();clampLayout();saveSettings();
+  toast('أُعيد ضبط أحجام الواجهة — اسحب أي فاصل بين الألواح لتكبير جهته أو تصغيرها');
+}
+function bottomWidths(){
+  return [$('mixerPanel').offsetWidth,$('transitionPanel').offsetWidth,$('controlsPanel').offsetWidth];
+}
+function makeSplitter(id,vert,capture,onDrag,reset){
+  const el=$(id);if(!el)return;
+  let drag=null;
+  const tip=$('dragTip');
+  function showTip(x,y,label){
+    if(!label){tip.classList.remove('on');return}
+    tip.textContent=label;tip.classList.add('on');
+    tip.style.left=clamp(x+14,6,window.innerWidth-tip.offsetWidth-6)+'px';
+    tip.style.top=clamp(y+16,6,window.innerHeight-tip.offsetHeight-6)+'px';
+  }
+  el.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    e.preventDefault();
+    drag={x:e.clientX,y:e.clientY,start:capture()};
+    el.classList.add('dragging');
+    document.body.classList.add(vert?'drag-ew':'drag-ns');
+    try{el.setPointerCapture(e.pointerId)}catch(_){}
+    showTip(e.clientX,e.clientY,onDrag(0,0,drag.start));
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    showTip(e.clientX,e.clientY,onDrag(e.clientX-drag.x,e.clientY-drag.y,drag.start));
+  });
+  function end(){
+    if(!drag)return;drag=null;
+    el.classList.remove('dragging');
+    document.body.classList.remove('drag-ew','drag-ns');
+    tip.classList.remove('on');
+    saveSettings();fitStage();
+  }
+  el.addEventListener('pointerup',end);
+  el.addEventListener('pointercancel',end);
+  el.addEventListener('dblclick',e=>{e.preventDefault();reset();clampLayout();saveSettings();fitStage()});
+  el.addEventListener('keydown',e=>{
+    const step=e.shiftKey?40:10;let dx=0,dy=0;
+    if(vert&&e.key==='ArrowRight')dx=step;
+    else if(vert&&e.key==='ArrowLeft')dx=-step;
+    else if(!vert&&e.key==='ArrowDown')dy=step;
+    else if(!vert&&e.key==='ArrowUp')dy=-step;
+    else return;
+    e.preventDefault();
+    onDrag(dx,dy,capture());
+    saveSettings();fitStage();
+  });
+}
+makeSplitter('splitLeft',true,
+  ()=>({w:leftColEl.offsetWidth}),
+  (dx,dy,st)=>{L.leftW=clamp(st.w+dx,150,Math.max(180,Math.min(620,mainEl.clientWidth-460)));
+    applyLayout();return 'المشاهد والمصادر: '+Math.round(L.leftW)+'px'},
+  ()=>{L.leftW=LAYOUT_DEFAULT.leftW});
+makeSplitter('splitBottom',false,
+  ()=>({h:bottomRowEl.offsetHeight}),
+  (dx,dy,st)=>{L.bottomH=clamp(st.h-dy,180,Math.max(200,mainEl.clientHeight-230));
+    applyLayout();return 'الألواح السفلية: '+Math.round(L.bottomH)+'px'},
+  ()=>{L.bottomH=LAYOUT_DEFAULT.bottomH});
+makeSplitter('splitScenes',false,
+  ()=>({h:$('scenesPanel').offsetHeight}),
+  (dx,dy,st)=>{L.scenesH=clamp(st.h+dy,100,Math.max(120,leftColEl.clientHeight-170));
+    applyLayout();return 'المشاهد: '+Math.round(L.scenesH)+'px'},
+  ()=>{L.scenesH=null});
+makeSplitter('splitMixer',true,bottomWidths,
+  (dx,dy,w)=>{dx=clamp(dx,220-w[0],w[1]-180);
+    L.bottom=[Math.round(w[0]+dx),Math.round(w[1]-dx),Math.round(w[2])];
+    applyLayout();return 'مازج الصوت: '+L.bottom[0]+'px'},
+  ()=>{L.bottom=LAYOUT_DEFAULT.bottom.slice()});
+makeSplitter('splitTrans',true,bottomWidths,
+  (dx,dy,w)=>{dx=clamp(dx,180-w[1],w[2]-220);
+    L.bottom=[Math.round(w[0]),Math.round(w[1]+dx),Math.round(w[2]-dx)];
+    applyLayout();return 'الانتقال: '+L.bottom[1]+'px'},
+  ()=>{L.bottom=LAYOUT_DEFAULT.bottom.slice()});
+window.addEventListener('resize',clampLayout);
 
 /* ===== مناطق الأمان ===== */
 function renderSafezone(){
@@ -1833,7 +1981,10 @@ function openHelp(){
     +'<tr><td><kbd>R</kbd> أو <kbd>ق</kbd></td><td>بدء التسجيل / إيقافه وحفظه</td></tr>'
     +'<tr><td><kbd>P</kbd> أو <kbd>ح</kbd></td><td>إيقاف مؤقت / استئناف أثناء التسجيل</td></tr>'
     +'<tr><td><kbd>Alt+S</kbd></td><td>التقاط صورة</td></tr>'
-    +'<tr><td><kbd>Alt+T</kbd></td><td>الملقّن</td></tr></table>',
+    +'<tr><td><kbd>Alt+T</kbd></td><td>الملقّن</td></tr></table>'
+    +'<div class="note"><b>أحجام الواجهة:</b> اسحب بالماوس أي فاصل بين الألواح — يسار المشاهد والمصادر، '
+    +'أسفل المعاينة، بين المشاهد والمصادر، وبين مازج الصوت والانتقال والتحكم — فيكبر جهة ويصغّر جارتها. '
+    +'نقرتان على الفاصل تعيدان حجمه، و«عرض ← إعادة ضبط أحجام الواجهة» تعيد الكل، والأحجام تُحفظ على هذا الجهاز.</div>',
     [{label:'إعدادات',fn:()=>openSettings('general')},{label:'إغلاق',primary:true,fn:closeModal}]);
 }
 function renameScene(id){
@@ -1885,6 +2036,7 @@ const MENUS=[
   ['عرض',[
     {label:'ملء الشاشة',fn:toggleFullscreen},
     {label:'القياس لحد النافذة',fn:()=>{S.fit=true;S.zoom=1;fitStage()}},
+    {label:'إعادة ضبط أحجام الواجهة',fn:resetLayout},
     {label:'مناطق أمان تيك توك',fn:()=>setSafe('tiktok')},
     {label:'مناطق أمان يوتيوب',fn:()=>setSafe('youtube')},
     {label:'إخفاء مناطق الأمان',fn:()=>setSafe('off')},
@@ -2057,10 +2209,12 @@ $('mixerHidden').onclick=()=>{
   const hidden=S.sources.filter(s=>!S.visible[s.id]);
   toast(hidden.length?'المصادر المخفية: '+hidden.map(s=>s.name).join('، '):'لا مصادر مخفية');
 };
+let mixerWide=false;
 $('mixerLayout').onclick=()=>{
-  const p=$('mixerPanel');
-  p.style.gridColumn=p.style.gridColumn==='1 / 3'?'':'1 / 3';
-  fitStage();
+  mixerWide=!mixerWide;
+  L.bottom=mixerWide?[2.2,.7,.9]:LAYOUT_DEFAULT.bottom.slice();
+  applyLayout();saveSettings();fitStage();
+  toast(mixerWide?'مازج الصوت أوسع — اسحب الفاصل بجانبه لأي حجم آخر':'عاد مازج الصوت لحجمه المعتاد');
 };
 $('transType').onchange=e=>S.transition.type=e.target.value;
 $('transMs').oninput=e=>S.transition.ms=clamp(+e.target.value||0,0,3000);
@@ -2077,7 +2231,10 @@ function settingsSnapshot(){
     safe:S.safe,transition:S.transition,dest:S.dest,format:S.format,bitrateMbps:S.bitrateMbps,
     prefix:S.prefix,gateDb:S.gateDb,silenceSec:S.silenceSec,proc:S.proc,gain:S.gain,
     scenes:S.scenes,activeScene:S.activeScene,camId:S.camId,micId:S.micId,
-    prompter:{text:S.prompter.text,speed:S.prompter.speed,size:S.prompter.size}};
+    prompter:{text:S.prompter.text,speed:S.prompter.speed,size:S.prompter.size},
+    layout:{leftW:Math.round(L.leftW),bottomH:Math.round(L.bottomH),
+      scenesH:L.scenesH?Math.round(L.scenesH):null,
+      bottom:L.bottom.map(v=>Math.round(v*100)/100)}};
 }
 let lastSavedSettings='';
 function saveSettings(){
@@ -2116,6 +2273,13 @@ function loadSettings(){
     }
     if(v.camId)S.camId=v.camId;
     if(v.micId)S.micId=v.micId;
+    if(v.layout){
+      if(typeof v.layout.leftW==='number')L.leftW=clamp(v.layout.leftW,150,620);
+      if(typeof v.layout.bottomH==='number')L.bottomH=clamp(v.layout.bottomH,180,900);
+      if(typeof v.layout.scenesH==='number')L.scenesH=clamp(v.layout.scenesH,100,1200);
+      if(Array.isArray(v.layout.bottom)&&v.layout.bottom.length===3
+         &&v.layout.bottom.every(x=>typeof x==='number'&&x>0))L.bottom=v.layout.bottom.slice();
+    }
     if(v.prompter){S.prompter.text=v.prompter.text||'';
       S.prompter.speed=clamp(+v.prompter.speed||40,10,140);
       S.prompter.size=clamp(+v.prompter.size||30,20,64)}
@@ -2124,6 +2288,7 @@ function loadSettings(){
 
 /* ===== الإقلاع ===== */
 loadSettings();
+applyLayout();
 S.stagedScene=S.activeScene;
 $('transType').value=S.transition.type;
 $('transMs').value=S.transition.ms;
