@@ -9,11 +9,11 @@
 <meta name="description" content="استوديو تسجيل مستقل يعمل في المتصفح: كاميرا ومايك خارجيان، مشاهد ومصادر ومازج صوت، وتسجيل طويل يُكتب مباشرة في ملف على جهازك مع بوابة صوت وإنذار صمت.">
 <style>
 :root{
-  --title:#EDF5F9; --menu:#1D1F26; --preview-bg:#13141A; --panel:#272A33;
-  --panel-head:#323540; --btn:#3C404D; --btn-hover:#484D5E; --sel:#284CB8;
-  --slider:#476BD7; --text:#E8EAF0; --dim:#A7ACBA; --faint:#7C8194;
+  --title:#EEEEEE; --menu:#1F1F1F; --preview-bg:#141414; --panel:#282828;
+  --panel-head:#333333; --btn:#3D3D3D; --btn-hover:#4A4A4A; --sel:#555555;
+  --slider:#A8A8A8; --text:#ECECEC; --dim:#A8A8A8; --faint:#7F7F7F;
   --red:#E5484D; --red-dark:#7A1620; --green:#3FB950; --yellow:#E3B341;
-  --border:#1A1B21; --input:#1D1F26;
+  --border:#1A1A1A; --input:#1F1F1F;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -22,6 +22,8 @@ body{background:var(--preview-bg);color:var(--text);
   height:100dvh;display:flex;flex-direction:column;overflow:hidden;
   -webkit-tap-highlight-color:transparent}
 button,select,input,textarea{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #BDBDBD;outline-offset:1px}
+::selection{background:#666666;color:#FFFFFF}
 button{background:var(--btn);border:1px solid var(--border);border-radius:4px;
   padding:6px 12px;cursor:pointer;min-height:34px;display:inline-flex;align-items:center;gap:7px;justify-content:center}
 button:hover{background:var(--btn-hover)}
@@ -39,13 +41,13 @@ label.row input{width:18px;height:18px;accent-color:var(--sel);flex:none}
 .num{direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums}
 .dim{color:var(--dim)} .small{font-size:12px}
 
-.titlebar{background:var(--title);color:#1c2733;height:34px;flex:none;
+.titlebar{background:var(--title);color:#1C1C1C;height:34px;flex:none;
   display:flex;align-items:center;gap:10px;padding:0 10px;font-size:13px}
 .titlebar .dot{width:11px;height:11px;border-radius:50%;background:var(--red);flex:none}
 .titlebar .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .titlebar .sp{flex:1}
-.titlebar button{background:transparent;border:0;color:#33414f;min-height:30px;padding:4px 8px}
-.titlebar button:hover{background:#d7e5ee}
+.titlebar button{background:transparent;border:0;color:#333333;min-height:30px;padding:4px 8px}
+.titlebar button:hover{background:#DDDDDD}
 .menubar{background:var(--menu);flex:none;display:flex;direction:ltr;flex-wrap:wrap;padding:0 4px}
 .menubar button{background:none;border:0;border-radius:0;min-height:32px;padding:5px 12px;color:var(--text)}
 .menubar button:hover,.menubar button.open{background:var(--panel-head)}
@@ -134,7 +136,7 @@ body.drag-nesw,body.drag-nesw *{cursor:nesw-resize!important;user-select:none!im
 .listitem.sel{background:var(--sel)}
 .listitem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .listitem .sub{display:block;font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.listitem.sel .sub{color:#c9d6ff}
+.listitem.sel .sub{color:#D9D9D9}
 .iconbtn{background:none;border:0;min-height:30px;min-width:30px;padding:3px;color:var(--text)}
 .iconbtn:hover{background:rgba(255,255,255,.12)}
 .iconbtn.off{color:var(--faint)}
@@ -194,9 +196,9 @@ body.drag-nesw,body.drag-nesw *{cursor:nesw-resize!important;user-select:none!im
 .mixer-chan{display:flex;flex-direction:column;gap:5px}
 .mixer-chan .head{display:flex;align-items:center;gap:7px}
 .mixer-chan .head b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.meterwrap{position:relative;height:14px;border-radius:2px;overflow:hidden;background:#101116;border:1px solid var(--border);direction:ltr}
+.meterwrap{position:relative;height:14px;border-radius:2px;overflow:hidden;background:#111111;border:1px solid var(--border);direction:ltr}
 .meterfill{position:absolute;inset:0;background:linear-gradient(to right,#2e9e44 0 66.7%,#d9a514 66.7% 85%,#c22 85% 100%)}
-.metercover{position:absolute;top:0;bottom:0;right:0;background:#101116;width:100%}
+.metercover{position:absolute;top:0;bottom:0;right:0;background:#111111;width:100%}
 .meterpeak{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:0}
 .meterscale{position:relative;height:15px;font-size:10px;color:var(--faint);direction:ltr}
 .meterscale span{position:absolute;transform:translateX(-50%)}
@@ -241,17 +243,17 @@ body.drag-nesw,body.drag-nesw *{cursor:nesw-resize!important;user-select:none!im
 .statusbar .ok i{background:var(--green)}
 .statusbar .sp{flex:1}
 
-.menu{position:fixed;z-index:60;background:var(--panel-head);border:1px solid #4A4F60;
+.menu{position:fixed;z-index:60;background:var(--panel-head);border:1px solid #4D4D4D;
   border-radius:4px;box-shadow:0 10px 34px rgba(0,0,0,.55);padding:4px;min-width:228px;display:none;max-height:86dvh;overflow:auto}
 .menu.on{display:block}
 .menu button{display:flex;width:100%;background:none;border:0;justify-content:flex-start;
   padding:8px 12px;min-height:38px;text-align:right}
 .menu button:hover{background:var(--sel)}
-.menu hr{border:0;border-top:1px solid #4A4F60;margin:4px 2px}
+.menu hr{border:0;border-top:1px solid #4D4D4D;margin:4px 2px}
 .modalwrap{position:fixed;inset:0;z-index:70;background:rgba(5,6,9,.66);
   display:none;place-items:center;padding:14px}
 .modalwrap.on{display:grid}
-.modal{background:var(--panel);border:1px solid #4A4F60;border-radius:6px;
+.modal{background:var(--panel);border:1px solid #4D4D4D;border-radius:6px;
   width:min(700px,96vw);max-height:94dvh;display:flex;flex-direction:column;box-shadow:0 18px 60px rgba(0,0,0,.6)}
 .modal>h3{background:var(--panel-head);padding:10px 14px;font-size:14.5px;border-radius:6px 6px 0 0;
   display:flex;align-items:center;gap:8px}
@@ -275,10 +277,10 @@ body.drag-nesw,body.drag-nesw *{cursor:nesw-resize!important;user-select:none!im
 .libitem .meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .libitem .meta span{color:var(--dim);font-size:12px}
 video.player{width:100%;max-height:56dvh;background:#000;border-radius:4px}
-.logbox{background:#101116;border:1px solid var(--btn);border-radius:4px;padding:10px;
+.logbox{background:#111111;border:1px solid var(--btn);border-radius:4px;padding:10px;
   font:12px/1.7 Consolas,monospace;direction:ltr;text-align:left;max-height:46dvh;overflow:auto;white-space:pre-wrap;word-break:break-word}
 .toast{position:fixed;bottom:calc(48px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);
-  z-index:80;background:var(--panel-head);border:1px solid #4A4F60;border-radius:4px;
+  z-index:80;background:var(--panel-head);border:1px solid #4D4D4D;border-radius:4px;
   padding:10px 16px;box-shadow:0 10px 34px rgba(0,0,0,.55);display:none;max-width:92vw;text-align:center}
 .toast.on{display:block}
 textarea.prompterText{min-height:150px;resize:vertical;line-height:1.7}
@@ -671,7 +673,7 @@ function drawFrame(){
   }else{
     ctx.filter='none';ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
     if(S.stream&&!S.visible.camera){
-      ctx.fillStyle='#7C8194';ctx.font='600 '+Math.max(20,W/34)+'px "Segoe UI",Tahoma,sans-serif';
+      ctx.fillStyle='#808080';ctx.font='600 '+Math.max(20,W/34)+'px "Segoe UI",Tahoma,sans-serif';
       ctx.textAlign='center';ctx.fillText('مصدر الكاميرا مخفي',W/2,H/2);
     }
   }
