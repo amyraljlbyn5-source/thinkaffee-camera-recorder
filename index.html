@@ -79,6 +79,43 @@ body.drag-ns,body.drag-ns *{cursor:ns-resize!important;user-select:none!importan
   border:1px solid var(--slider);border-radius:4px;padding:4px 10px;font-size:12.5px;
   box-shadow:0 8px 24px rgba(0,0,0,.5);white-space:nowrap}
 .dragtip.on{display:block}
+/* أطراف كل واجهة نفسها قابلة للسحب: الوقوف على الطرف العلوي أو السفلي
+   أو الجانبي أو الزاوية ثم السحب يكبّر الواجهة أو يصغّرها (والفواصل بين
+   الألواح والأزرار تبقى كما هي). المقابض سميكة وواضحة دائمًا: خط أزرق
+   على الطرف ومقبض صغير في منتصفه، ويتغير مؤشر الماوس عند الوقوف عليها،
+   وتمتلئ باللون عند الوقوف أو السحب. */
+.panel,.center{position:relative}
+.edge{position:absolute;z-index:35;touch-action:none}
+.edge::before{content:"";position:absolute;background:var(--slider);opacity:.85}
+.edge::after{content:"";position:absolute;background:#B9C8FF;border-radius:3px;
+  box-shadow:0 0 0 1px rgba(10,14,30,.65)}
+.edge:hover,.edge.dragging{background:rgba(71,107,215,.38)}
+.edge:hover::before,.edge.dragging::before{opacity:1}
+.edge.e-n{top:0;left:18px;right:18px;height:11px;cursor:ns-resize}
+.edge.e-n::before{top:0;left:0;right:0;height:3px}
+.edge.e-n::after{top:2px;left:50%;width:52px;height:6px;transform:translateX(-50%)}
+.edge.e-s{bottom:0;left:18px;right:18px;height:11px;cursor:ns-resize}
+.edge.e-s::before{bottom:0;left:0;right:0;height:3px}
+.edge.e-s::after{bottom:2px;left:50%;width:52px;height:6px;transform:translateX(-50%)}
+.edge.e-w{left:0;top:18px;bottom:18px;width:11px;cursor:ew-resize}
+.edge.e-w::before{left:0;top:0;bottom:0;width:3px}
+.edge.e-w::after{left:2px;top:50%;width:6px;height:52px;transform:translateY(-50%)}
+.edge.e-e{right:0;top:18px;bottom:18px;width:11px;cursor:ew-resize}
+.edge.e-e::before{right:0;top:0;bottom:0;width:3px}
+.edge.e-e::after{right:2px;top:50%;width:6px;height:52px;transform:translateY(-50%)}
+.edge.e-nw,.edge.e-se,.edge.e-ne,.edge.e-sw{width:18px;height:18px;z-index:36}
+.edge.e-nw{top:0;left:0;cursor:nwse-resize}
+.edge.e-se{bottom:0;right:0;cursor:nwse-resize}
+.edge.e-ne{top:0;right:0;cursor:nesw-resize}
+.edge.e-sw{bottom:0;left:0;cursor:nesw-resize}
+.edge.e-nw::before,.edge.e-se::before,.edge.e-ne::before,.edge.e-sw::before{inset:0;opacity:.55}
+.edge.e-nw::after{top:3px;left:3px;width:9px;height:9px;border-radius:2px}
+.edge.e-se::after{bottom:3px;right:3px;width:9px;height:9px;border-radius:2px}
+.edge.e-ne::after{top:3px;right:3px;width:9px;height:9px;border-radius:2px}
+.edge.e-sw::after{bottom:3px;left:3px;width:9px;height:9px;border-radius:2px}
+.edge-host-dragging{box-shadow:inset 0 0 0 2px var(--slider)}
+body.drag-nwse,body.drag-nwse *{cursor:nwse-resize!important;user-select:none!important}
+body.drag-nesw,body.drag-nesw *{cursor:nesw-resize!important;user-select:none!important}
 .layouthint{color:var(--faint);font-size:11.5px;white-space:nowrap}
 @media (max-width:1180px){.layouthint{display:none}}
 .panel{background:var(--panel);border:1px solid var(--border);border-radius:4px;
@@ -145,6 +182,13 @@ body.drag-ns,body.drag-ns *{cursor:ns-resize!important;user-select:none!importan
   margin-top:4px;display:flex;align-items:center;gap:6px;padding:4px 8px;flex-wrap:wrap}
 .previewbar button{min-height:30px;padding:3px 10px}
 .previewbar .info{margin-inline-start:auto;color:var(--dim);font-size:12px;display:flex;gap:12px;flex-wrap:wrap}
+/* مساحة داخلية حول المحتوى حتى لا تغطي المقابض السميكة العناوين والأزرار */
+@media (min-width:861px){
+  .panel>h2{padding:13px 16px 5px}
+  .panel .pbody{padding:7px 15px}
+  .panel .pfoot{padding:4px 15px 12px}
+  .previewbar{padding:4px 15px 12px}
+}
 
 .mixer-chan{display:flex;flex-direction:column;gap:5px}
 .mixer-chan .head{display:flex;align-items:center;gap:7px}
@@ -245,7 +289,7 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
 @media (max-width:860px){
   body{height:auto;min-height:100dvh;overflow:auto}
   main{display:flex;flex-direction:column;gap:4px}
-  .splitter{display:none}
+  .splitter,.edge{display:none}
   .leftcol{gap:4px}
   .center{order:1}
   .preview{height:54dvh;flex:none}
@@ -346,7 +390,7 @@ table.keys td{padding:6px 8px;border-bottom:1px solid var(--border)}
       <span class="num" id="zoomPct">—</span>
       <button id="zoomIn" aria-label="تكبير المعاينة">+</button>
       <button id="zoomFit">القياس لحد النافذة</button>
-      <span class="layouthint">اسحب الفواصل بين الألواح بالماوس لتكبير كل جهة أو تصغيرها</span>
+      <span class="layouthint">قف على طرف أي واجهة واسحب من فوق أو تحت أو الجانب أو الزاوية لتكبيرها وتصغيرها</span>
       <span class="info">
         <span class="num" id="infoOut">1920×1080</span>
         <span class="num" id="infoFmt">30 FPS · MP4 · 12 Mbps</span>
@@ -659,9 +703,14 @@ function fitStage(){
   stage.style.width=Math.round(w)+'px';
   stage.style.height=Math.round(h)+'px';
   $('zoomPct').textContent=Math.round(w/d.w*100)+'%';
+  $('zoomFit').classList.toggle('sel',!!S.fit);
 }
+/* المعاينة تملأ المساحة المتاحة تلقائيًا: عند الفتح، وعند سحب أي طرف
+   أو فاصل، وعند إعادة ضبط الأحجام — فلا تبقى صغيرة في الأعلى أبدًا.
+   أزرار +/− وحدها تصغّرها أو تكبّرها يدويًا داخل الجلسة نفسها. */
+function refitPreview(){S.fit=true;S.zoom=1;fitStage()}
 new ResizeObserver(()=>fitStage()).observe($('previewBox'));
-$('zoomFit').onclick=()=>{S.fit=true;S.zoom=1;fitStage()};
+$('zoomFit').onclick=refitPreview;
 $('zoomIn').onclick=()=>{S.fit=false;S.zoom=clamp((S.zoom||1)*1.2,.25,4);fitStage()};
 $('zoomOut').onclick=()=>{S.fit=false;S.zoom=clamp((S.zoom||1)/1.2,.25,4);fitStage()};
 
@@ -684,33 +733,37 @@ function applyLayout(){
   bottomRowEl.style.setProperty('--b3',L.bottom[2]+'fr');
 }
 function clampLayout(){
-  if(window.innerWidth<=860)return;
+  if(window.innerWidth<=860){applyLayout();return}
   L.leftW=clamp(L.leftW,150,Math.max(180,Math.min(620,mainEl.clientWidth-460)));
-  L.bottomH=clamp(L.bottomH,180,Math.max(200,mainEl.clientHeight-230));
+  L.bottomH=clamp(L.bottomH,180,Math.max(200,mainEl.clientHeight-300));
   if(L.scenesH)L.scenesH=clamp(L.scenesH,100,Math.max(120,leftColEl.clientHeight-170));
   applyLayout();
 }
 function resetLayout(){
   L.leftW=LAYOUT_DEFAULT.leftW;L.bottomH=LAYOUT_DEFAULT.bottomH;L.scenesH=null;
-  L.bottom=LAYOUT_DEFAULT.bottom.slice();clampLayout();saveSettings();
-  toast('أُعيد ضبط أحجام الواجهة — اسحب أي فاصل بين الألواح لتكبير جهته أو تصغيرها');
+  L.bottom=LAYOUT_DEFAULT.bottom.slice();clampLayout();saveSettings();refitPreview();
+  toast('أُعيد ضبط أحجام الواجهة — قف على طرف أي واجهة واسحب من فوق أو تحت أو الجانب أو الزاوية لتكبيرها وتصغيرها');
 }
 function bottomWidths(){
   return [$('mixerPanel').offsetWidth,$('transitionPanel').offsetWidth,$('controlsPanel').offsetWidth];
 }
+function showDragTip(x,y,label){
+  const tip=$('dragTip');
+  if(!label){tip.classList.remove('on');return}
+  tip.textContent=label;tip.classList.add('on');
+  tip.style.left=clamp(x+14,6,window.innerWidth-tip.offsetWidth-6)+'px';
+  tip.style.top=clamp(y+16,6,window.innerHeight-tip.offsetHeight-6)+'px';
+}
+function hideDragTip(){$('dragTip').classList.remove('on')}
 function makeSplitter(id,vert,capture,onDrag,reset){
   const el=$(id);if(!el)return;
   let drag=null;
   const tip=$('dragTip');
-  function showTip(x,y,label){
-    if(!label){tip.classList.remove('on');return}
-    tip.textContent=label;tip.classList.add('on');
-    tip.style.left=clamp(x+14,6,window.innerWidth-tip.offsetWidth-6)+'px';
-    tip.style.top=clamp(y+16,6,window.innerHeight-tip.offsetHeight-6)+'px';
-  }
+  function showTip(x,y,label){showDragTip(x,y,label)}
   el.addEventListener('pointerdown',e=>{
     if(e.pointerType==='mouse'&&e.button!==0)return;
     e.preventDefault();
+    S.fit=true; /* المعاينة تملأ مساحتها الجديدة أثناء السحب */
     drag={x:e.clientX,y:e.clientY,start:capture()};
     el.classList.add('dragging');
     document.body.classList.add(vert?'drag-ew':'drag-ns');
@@ -730,7 +783,7 @@ function makeSplitter(id,vert,capture,onDrag,reset){
   }
   el.addEventListener('pointerup',end);
   el.addEventListener('pointercancel',end);
-  el.addEventListener('dblclick',e=>{e.preventDefault();reset();clampLayout();saveSettings();fitStage()});
+  el.addEventListener('dblclick',e=>{e.preventDefault();reset();clampLayout();saveSettings();refitPreview()});
   el.addEventListener('keydown',e=>{
     const step=e.shiftKey?40:10;let dx=0,dy=0;
     if(vert&&e.key==='ArrowRight')dx=step;
@@ -750,7 +803,7 @@ makeSplitter('splitLeft',true,
   ()=>{L.leftW=LAYOUT_DEFAULT.leftW});
 makeSplitter('splitBottom',false,
   ()=>({h:bottomRowEl.offsetHeight}),
-  (dx,dy,st)=>{L.bottomH=clamp(st.h-dy,180,Math.max(200,mainEl.clientHeight-230));
+  (dx,dy,st)=>{L.bottomH=clamp(st.h-dy,180,Math.max(200,mainEl.clientHeight-300));
     applyLayout();return 'الألواح السفلية: '+Math.round(L.bottomH)+'px'},
   ()=>{L.bottomH=LAYOUT_DEFAULT.bottomH});
 makeSplitter('splitScenes',false,
@@ -769,6 +822,103 @@ makeSplitter('splitTrans',true,bottomWidths,
     applyLayout();return 'الانتقال: '+L.bottom[1]+'px'},
   ()=>{L.bottom=LAYOUT_DEFAULT.bottom.slice()});
 window.addEventListener('resize',clampLayout);
+
+/* ===== السحب من أطراف كل واجهة نفسها =====
+   الوقوف بالماوس (أو اللمس) على طرف أي واجهة — الكاميرا، أزرار التسجيل
+   (التحكم)، المايك (مازج الصوت)، الانتقال، المشاهد، المصادر — من فوق
+   أو تحت أو الجانب الأيمن أو الأيسر أو أي زاوية، ثم السحب، يكبّر تلك
+   الواجهة أو يصغّرها ويأخذ الفرق من جارتها، بنفس حدود الفواصل حتى لا
+   تختفي أي لوحة. الأزرار والفواصل تبقى كما هي، ونقرتان على أي طرف
+   تعيدان حجم واجهته، والأحجام تُحفظ مع بقية الإعدادات. */
+const BOTTOM_MIN=[220,180,220];
+function setLeftW(v){L.leftW=clamp(v,150,Math.max(180,Math.min(620,mainEl.clientWidth-460)))}
+function setBottomH(v){L.bottomH=clamp(v,180,Math.max(200,mainEl.clientHeight-300))}
+function setScenesH(v){L.scenesH=clamp(v,100,Math.max(120,leftColEl.clientHeight-170))}
+function transferBottom(st,i,j,dw){
+  dw=clamp(dw,BOTTOM_MIN[i]-st.bottom[i],st.bottom[j]-BOTTOM_MIN[j]);
+  const w=st.bottom.slice();w[i]+=dw;w[j]-=dw;
+  L.bottom=w.map(v=>Math.round(v));
+}
+/* لكل واجهة: كيف يتحول تغيّر عرضها/ارتفاعها المطلوب إلى أحجام التخطيط.
+   dw/dh موجبان يعنيان «كبّر هذه الواجهة»، والجارة تصغر بالمقدار نفسه. */
+const EDGE_PANELS=[
+  {id:'scenesPanel',name:'المشاهد',
+   w:(dw,st)=>setLeftW(st.leftW+dw), h:(dh,st)=>setScenesH(st.scenesH+dh),
+   reset:()=>{L.leftW=LAYOUT_DEFAULT.leftW;L.scenesH=null}},
+  {id:'sourcesPanel',name:'المصادر',
+   w:(dw,st)=>setLeftW(st.leftW+dw), h:(dh,st)=>setScenesH(st.scenesH-dh),
+   reset:()=>{L.leftW=LAYOUT_DEFAULT.leftW;L.scenesH=null}},
+  {id:null,sel:'.center',name:'الكاميرا',
+   w:(dw,st)=>setLeftW(st.leftW-dw), h:(dh,st)=>setBottomH(st.bottomH-dh),
+   reset:()=>{L.leftW=LAYOUT_DEFAULT.leftW;L.bottomH=LAYOUT_DEFAULT.bottomH}},
+  {id:'mixerPanel',name:'مازج الصوت (المايك)',
+   w:(dw,st)=>transferBottom(st,0,1,dw), h:(dh,st)=>setBottomH(st.bottomH+dh),
+   reset:()=>{L.bottom=LAYOUT_DEFAULT.bottom.slice();L.bottomH=LAYOUT_DEFAULT.bottomH}},
+  {id:'transitionPanel',name:'الانتقال',
+   w:(dw,st,side)=>transferBottom(st,1,side==='w'?0:2,dw),
+   h:(dh,st)=>setBottomH(st.bottomH+dh),
+   reset:()=>{L.bottom=LAYOUT_DEFAULT.bottom.slice();L.bottomH=LAYOUT_DEFAULT.bottomH}},
+  {id:'controlsPanel',name:'التحكم (أزرار التسجيل)',
+   w:(dw,st)=>transferBottom(st,2,1,dw), h:(dh,st)=>setBottomH(st.bottomH+dh),
+   reset:()=>{L.bottom=LAYOUT_DEFAULT.bottom.slice();L.bottomH=LAYOUT_DEFAULT.bottomH}}
+];
+const EDGE_DIRS=['n','s','w','e','nw','ne','sw','se'];
+function layoutSnapshot(){
+  return {leftW:leftColEl.offsetWidth,bottomH:bottomRowEl.offsetHeight,
+          scenesH:$('scenesPanel').offsetHeight,bottom:bottomWidths()};
+}
+EDGE_PANELS.forEach(def=>{
+  const host=def.id?$(def.id):document.querySelector(def.sel);
+  if(!host)return;
+  EDGE_DIRS.forEach(dir=>{
+    const h=document.createElement('div');
+    h.className='edge e-'+dir;
+    h.setAttribute('aria-hidden','true');
+    h.title='اسحب طرف «'+def.name+'» من هنا لتكبيرها أو تصغيرها — نقرتان للإعادة';
+    host.appendChild(h);
+    let drag=null;
+    const cursorClass=(dir==='nw'||dir==='se')?'drag-nwse'
+      :(dir==='ne'||dir==='sw')?'drag-nesw'
+      :(dir==='w'||dir==='e')?'drag-ew':'drag-ns';
+    function apply(e){
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      /* سحب الطرف الأيمن يمينًا أو الأيسر يسارًا يوسّع،
+         وسحب السفلي تحتًا أو العلوي فوقًا يطيل — والعكس يصغّر. */
+      const dw=dir.indexOf('e')>=0?dx:dir.indexOf('w')>=0?-dx:0;
+      const dh=dir.indexOf('s')>=0?dy:dir.indexOf('n')>=0?-dy:0;
+      if(dw)def.w(dw,drag.st,dir.indexOf('w')>=0?'w':'e');
+      if(dh)def.h(dh,drag.st);
+      applyLayout();
+      showDragTip(e.clientX,e.clientY,
+        def.name+': '+host.offsetWidth+'×'+host.offsetHeight+'px');
+    }
+    h.addEventListener('pointerdown',e=>{
+      if(window.innerWidth<=860)return;
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      e.preventDefault();e.stopPropagation();
+      S.fit=true; /* المعاينة تملأ مساحتها الجديدة أثناء السحب */
+      drag={x:e.clientX,y:e.clientY,st:layoutSnapshot()};
+      h.classList.add('dragging');host.classList.add('edge-host-dragging');
+      document.body.classList.add(cursorClass);
+      try{h.setPointerCapture(e.pointerId)}catch(_){}
+      apply(e);
+    });
+    h.addEventListener('pointermove',e=>{if(drag)apply(e)});
+    function end(){
+      if(!drag)return;drag=null;
+      h.classList.remove('dragging');host.classList.remove('edge-host-dragging');
+      document.body.classList.remove(cursorClass);
+      hideDragTip();saveSettings();fitStage();
+    }
+    h.addEventListener('pointerup',end);
+    h.addEventListener('pointercancel',end);
+    h.addEventListener('dblclick',e=>{
+      e.preventDefault();e.stopPropagation();
+      def.reset();clampLayout();saveSettings();refitPreview();
+      toast('أُعيد حجم «'+def.name+'» — اسحب أي طرف منها لتكبيرها أو تصغيرها');
+    });
+  });
+});
 
 /* ===== مناطق الأمان ===== */
 function renderSafezone(){
@@ -1982,9 +2132,11 @@ function openHelp(){
     +'<tr><td><kbd>P</kbd> أو <kbd>ح</kbd></td><td>إيقاف مؤقت / استئناف أثناء التسجيل</td></tr>'
     +'<tr><td><kbd>Alt+S</kbd></td><td>التقاط صورة</td></tr>'
     +'<tr><td><kbd>Alt+T</kbd></td><td>الملقّن</td></tr></table>'
-    +'<div class="note"><b>أحجام الواجهة:</b> اسحب بالماوس أي فاصل بين الألواح — يسار المشاهد والمصادر، '
-    +'أسفل المعاينة، بين المشاهد والمصادر، وبين مازج الصوت والانتقال والتحكم — فيكبر جهة ويصغّر جارتها. '
-    +'نقرتان على الفاصل تعيدان حجمه، و«عرض ← إعادة ضبط أحجام الواجهة» تعيد الكل، والأحجام تُحفظ على هذا الجهاز.</div>',
+    +'<div class="note"><b>أحجام الواجهة:</b> قف بالماوس على طرف أي واجهة نفسها — الكاميرا، '
+    +'أزرار التسجيل (التحكم)، المايك (مازج الصوت)، الانتقال، المشاهد، المصادر — واسحب من فوق '
+    +'أو تحت أو الجانب الأيمن أو الأيسر أو أي زاوية، فتكبر تلك الواجهة أو تصغر وتأخذ الفرق من '
+    +'جارتها. الفواصل بين الألواح تعمل أيضًا كما هي. نقرتان على أي طرف أو فاصل تعيدان الحجم، '
+    +'و«عرض ← إعادة ضبط أحجام الواجهة» تعيد الكل، والأحجام تُحفظ على هذا الجهاز.</div>',
     [{label:'إعدادات',fn:()=>openSettings('general')},{label:'إغلاق',primary:true,fn:closeModal}]);
 }
 function renameScene(id){
@@ -2035,7 +2187,7 @@ const MENUS=[
   ]],
   ['عرض',[
     {label:'ملء الشاشة',fn:toggleFullscreen},
-    {label:'القياس لحد النافذة',fn:()=>{S.fit=true;S.zoom=1;fitStage()}},
+    {label:'القياس لحد النافذة',fn:refitPreview},
     {label:'إعادة ضبط أحجام الواجهة',fn:resetLayout},
     {label:'مناطق أمان تيك توك',fn:()=>setSafe('tiktok')},
     {label:'مناطق أمان يوتيوب',fn:()=>setSafe('youtube')},
@@ -2288,7 +2440,10 @@ function loadSettings(){
 
 /* ===== الإقلاع ===== */
 loadSettings();
-applyLayout();
+/* أحجام محفوظة من نافذة أكبر لا تبتلع المعاينة: تُقصّ على مقاس النافذة
+   الحالية، والمعاينة تبدأ دائمًا مالئةً للمساحة المتاحة. */
+clampLayout();
+S.fit=true;S.zoom=1;
 S.stagedScene=S.activeScene;
 $('transType').value=S.transition.type;
 $('transMs').value=S.transition.ms;
@@ -2299,6 +2454,7 @@ applyMirrorPreview();
 renderScenes();renderSources();renderSafezone();renderPrompter();
 resizeCanvas();updateInfo();syncRecUi();syncMuteBtn();syncGainRead();syncMixerHidden();syncStudioUi();
 updateStorageInfo();
+requestAnimationFrame(()=>{clampLayout();refitPreview()});
 requestAnimationFrame(drawLoop);
 requestAnimationFrame(meterTick);
 logEvent('recorder loaded; direct-file='+(!!window.showSaveFilePicker)+' mediaRecorder='+(!!window.MediaRecorder));
