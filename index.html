@@ -64,33 +64,34 @@ main{flex:1;min-height:0;display:grid;gap:0;padding:4px;direction:ltr;
 .splitter{position:relative;flex:none;z-index:30;touch-action:none;outline:none;border-radius:3px}
 .splitter.vert{cursor:ew-resize}
 .splitter.horiz{cursor:ns-resize;height:8px}
-.splitter::before{content:"";position:absolute;background:#454B5C;border-radius:2px;transition:background .15s}
+.splitter::before{content:"";position:absolute;background:#3f3f3f;border-radius:2px;transition:background .15s}
 .splitter.vert::before{top:6px;bottom:6px;left:50%;width:2px;transform:translateX(-50%)}
 .splitter.horiz::before{left:6px;right:6px;top:50%;height:2px;transform:translateY(-50%)}
-.splitter::after{content:"";position:absolute;background:#6B7288;border-radius:3px;transition:background .15s}
+.splitter::after{content:"";position:absolute;background:#5c5c5c;border-radius:3px;transition:background .15s}
 .splitter.vert::after{top:50%;left:50%;width:4px;height:46px;transform:translate(-50%,-50%)}
 .splitter.horiz::after{left:50%;top:50%;height:4px;width:46px;transform:translate(-50%,-50%)}
-.splitter:hover,.splitter:focus-visible,.splitter.dragging{background:rgba(71,107,215,.20)}
+.splitter:hover,.splitter:focus-visible,.splitter.dragging{background:rgba(255,255,255,.07)}
 .splitter:hover::before,.splitter:focus-visible::before,.splitter.dragging::before,
-.splitter:hover::after,.splitter:focus-visible::after,.splitter.dragging::after{background:var(--slider)}
+.splitter:hover::after,.splitter:focus-visible::after,.splitter.dragging::after{background:#9a9a9a}
 body.drag-ew,body.drag-ew *{cursor:ew-resize!important;user-select:none!important}
 body.drag-ns,body.drag-ns *{cursor:ns-resize!important;user-select:none!important}
 .dragtip{position:fixed;z-index:90;pointer-events:none;display:none;background:var(--panel-head);
-  border:1px solid var(--slider);border-radius:4px;padding:4px 10px;font-size:12.5px;
+  border:1px solid #5c5c5c;border-radius:4px;padding:4px 10px;font-size:12.5px;
   box-shadow:0 8px 24px rgba(0,0,0,.5);white-space:nowrap}
 .dragtip.on{display:block}
 /* أطراف كل واجهة نفسها قابلة للسحب: الوقوف على الطرف العلوي أو السفلي
    أو الجانبي أو الزاوية ثم السحب يكبّر الواجهة أو يصغّرها (والفواصل بين
-   الألواح والأزرار تبقى كما هي). المقابض سميكة وواضحة دائمًا: خط أزرق
-   على الطرف ومقبض صغير في منتصفه، ويتغير مؤشر الماوس عند الوقوف عليها،
-   وتمتلئ باللون عند الوقوف أو السحب. */
+   الألواح والأزرار تبقى كما هي). منطقة السحب سميكة لكن بلا لون ظاهر،
+   ويتغير مؤشر الماوس عند الوقوف على الطرف، ويظهر تمييز رمادي خفيف
+   فقط أثناء الوقوف أو السحب. */
 .panel,.center{position:relative}
 .edge{position:absolute;z-index:35;touch-action:none}
-.edge::before{content:"";position:absolute;background:var(--slider);opacity:.85}
-.edge::after{content:"";position:absolute;background:#B9C8FF;border-radius:3px;
-  box-shadow:0 0 0 1px rgba(10,14,30,.65)}
-.edge:hover,.edge.dragging{background:rgba(71,107,215,.38)}
-.edge:hover::before,.edge.dragging::before{opacity:1}
+.edge::before{content:"";position:absolute;background:transparent}
+.edge::after{content:"";position:absolute;background:transparent;border-radius:3px}
+.edge:hover,.edge.dragging{background:rgba(255,255,255,.07)}
+.edge:hover::before,.edge.dragging::before{background:#8a8a8a}
+.edge:hover::after,.edge.dragging::after{background:#c8c8c8;
+  box-shadow:0 0 0 1px rgba(0,0,0,.65)}
 .edge.e-n{top:0;left:18px;right:18px;height:11px;cursor:ns-resize}
 .edge.e-n::before{top:0;left:0;right:0;height:3px}
 .edge.e-n::after{top:2px;left:50%;width:52px;height:6px;transform:translateX(-50%)}
@@ -108,12 +109,12 @@ body.drag-ns,body.drag-ns *{cursor:ns-resize!important;user-select:none!importan
 .edge.e-se{bottom:0;right:0;cursor:nwse-resize}
 .edge.e-ne{top:0;right:0;cursor:nesw-resize}
 .edge.e-sw{bottom:0;left:0;cursor:nesw-resize}
-.edge.e-nw::before,.edge.e-se::before,.edge.e-ne::before,.edge.e-sw::before{inset:0;opacity:.55}
+.edge.e-nw::before,.edge.e-se::before,.edge.e-ne::before,.edge.e-sw::before{inset:0}
 .edge.e-nw::after{top:3px;left:3px;width:9px;height:9px;border-radius:2px}
 .edge.e-se::after{bottom:3px;right:3px;width:9px;height:9px;border-radius:2px}
 .edge.e-ne::after{top:3px;right:3px;width:9px;height:9px;border-radius:2px}
 .edge.e-sw::after{bottom:3px;left:3px;width:9px;height:9px;border-radius:2px}
-.edge-host-dragging{box-shadow:inset 0 0 0 2px var(--slider)}
+.edge-host-dragging{box-shadow:inset 0 0 0 2px #8a8a8a}
 body.drag-nwse,body.drag-nwse *{cursor:nwse-resize!important;user-select:none!important}
 body.drag-nesw,body.drag-nesw *{cursor:nesw-resize!important;user-select:none!important}
 .layouthint{color:var(--faint);font-size:11.5px;white-space:nowrap}
